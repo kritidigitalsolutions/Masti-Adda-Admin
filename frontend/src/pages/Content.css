@@ -2173,7 +2173,12 @@ body.light .cat-chip {
 
 .status-label.published { color: #10B981; }
 .status-label.draft { color: var(--text-muted); }
-.status-label.coming-soon { color: var(--orange, #f97316); }
+.status-label.coming-soon {
+  color: var(--orange, #f97316);
+  display: inline;
+  height: auto;
+  gap: 0;
+}
 
 /* Standardized System Toggle Switch - Inherited from master design system in index.css */
 

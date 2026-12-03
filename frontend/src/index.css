@@ -407,6 +407,9 @@ body.light .custom-switch:hover .switch-slider {
 
 .status-label.coming-soon {
   color: #f59e0b;
+  display: inline;
+  height: auto;
+  gap: 0;
 }
 
 /* ==========================================================================

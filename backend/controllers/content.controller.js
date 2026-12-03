@@ -36,6 +36,24 @@ const tokenMatchesType = (token, docType) => {
   return false;
 };
 
+const ADULT_SEARCH_TOKENS = new Set(["bold", "18+", "18plus", "adult"]);
+const GENERIC_SEARCH_TOKENS = new Set(["content", "contents"]);
+
+const hasSearchCriteria = (reqQuery) =>
+  Boolean(
+    reqQuery.search ||
+      reqQuery.query ||
+      reqQuery.type ||
+      reqQuery.genre ||
+      reqQuery.category ||
+      reqQuery.language ||
+      reqQuery.releaseYear ||
+      reqQuery.isPremium !== undefined ||
+      reqQuery.isComingSoon !== undefined ||
+      reqQuery.isPopular !== undefined ||
+      reqQuery.is18plus !== undefined
+  );
+
 const buildModelFilter = (docType, reqQuery, req) => {
   const searchParam = String(reqQuery.search || reqQuery.query || "").trim();
   const typeParam = String(reqQuery.type || "").trim().toLowerCase();
@@ -46,6 +64,7 @@ const buildModelFilter = (docType, reqQuery, req) => {
   const isPremiumParam = reqQuery.isPremium !== undefined ? reqQuery.isPremium === "true" || reqQuery.isPremium === "1" : null;
   const isComingSoonParam = reqQuery.isComingSoon !== undefined ? reqQuery.isComingSoon === "true" || reqQuery.isComingSoon === "1" : null;
   const isPopularParam = reqQuery.isPopular !== undefined ? reqQuery.isPopular === "true" || reqQuery.isPopular === "1" : null;
+  const is18plusParam = reqQuery.is18plus !== undefined ? reqQuery.is18plus === "true" || reqQuery.is18plus === "1" : null;
 
   // 1. If explicit ?type=... is provided, check if this docType matches requested type
   if (typeParam) {
@@ -98,11 +117,27 @@ const buildModelFilter = (docType, reqQuery, req) => {
     conditions.push({ isPopular: isPopularParam });
   }
 
+  if (is18plusParam !== null) {
+    conditions.push({ is18plus: is18plusParam });
+  }
+
   // 4. Token-based flexible search across fields AND type
   if (searchParam) {
     const tokens = searchParam.split(/\s+/).filter(Boolean);
 
     for (const token of tokens) {
+      const lowerToken = token.toLowerCase();
+
+      // Map "bold" / "18+" / "adult" keywords directly to the 18+ flag
+      if (ADULT_SEARCH_TOKENS.has(lowerToken)) {
+        conditions.push({ is18plus: true });
+        continue;
+      }
+
+      // Skip generic filler words like "content" when combined with other terms (e.g. "Bold Content")
+      if (tokens.length > 1 && GENERIC_SEARCH_TOKENS.has(lowerToken)) {
+        continue;
+      }
       // If token matches content-type for this model, it matches type
       if (tokenMatchesType(token, docType)) {
         continue; // Token satisfied by model type
@@ -222,18 +257,7 @@ const getHomeContent = async (req, res) => {
     const seriesFilter = buildModelFilter("series", req.query, req);
     const microdramaFilter = buildModelFilter("microdrama", req.query, req);
 
-    const hasSearch = Boolean(
-      req.query.search ||
-        req.query.query ||
-        req.query.type ||
-        req.query.genre ||
-        req.query.category ||
-        req.query.language ||
-        req.query.releaseYear ||
-        req.query.isPremium !== undefined ||
-        req.query.isComingSoon !== undefined ||
-        req.query.isPopular !== undefined
-    );
+    const hasSearch = hasSearchCriteria(req.query);
 
     const moviesQuery = movieFilter ? Movie.find(movieFilter).sort({ priority: -1, createdAt: -1 }) : null;
     const seriesQuery = seriesFilter ? Series.find(seriesFilter).sort({ priority: -1, createdAt: -1 }) : null;
@@ -295,18 +319,7 @@ const searchContent = async (req, res) => {
     const seriesFilter = buildModelFilter("series", req.query, req);
     const microdramaFilter = buildModelFilter("microdrama", req.query, req);
 
-    const hasSearch = Boolean(
-      req.query.search ||
-        req.query.query ||
-        req.query.type ||
-        req.query.genre ||
-        req.query.category ||
-        req.query.language ||
-        req.query.releaseYear ||
-        req.query.isPremium !== undefined ||
-        req.query.isComingSoon !== undefined ||
-        req.query.isPopular !== undefined
-    );
+    const hasSearch = hasSearchCriteria(req.query);
 
     if (!hasSearch) {
       return res.status(400).json({ success: false, message: "Search criteria is required" });

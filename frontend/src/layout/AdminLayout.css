@@ -49,7 +49,7 @@ body.light .page-shell,
 }
 
 /* ── Coming Soon Placeholder ── */
-.coming-soon {
+.coming-soon:not(.status-label) {
   display: flex;
   flex-direction: column;
   align-items: center;

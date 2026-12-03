@@ -89,7 +89,7 @@ export default function Content() {
     }
   };
 
-  const [contentType, setContentType] = useState("movies");
+  const [contentType, setContentType] = useState("all");
   const [adultFilter, setAdultFilter] = useState("all"); // "all" | "non-adult" | "adult"
   const location = useLocation();
 
@@ -366,12 +366,24 @@ export default function Content() {
   const doSearch = async (q) => {
     setIsSearching(true);
     try {
-      const endpoint = contentType === "movies" ? `/admin/movies/search?q=${encodeURIComponent(q)}` :
-        contentType === "series" ? `/admin/series/search?q=${encodeURIComponent(q)}` :
-          contentType === "microdramas" ? `/admin/microdramas/search?q=${encodeURIComponent(q)}` :
-            `/admin/movies/search?q=${encodeURIComponent(q)}`;
-      const res = await API.get(endpoint);
-      setSearchResults(res.data.results || []);
+      if (contentType === "all") {
+        const encoded = encodeURIComponent(q);
+        const [moviesRes, seriesRes, microdramasRes] = await Promise.all([
+          API.get(`/admin/movies/search?q=${encoded}`),
+          API.get(`/admin/series/search?q=${encoded}`),
+          API.get(`/admin/microdramas/search?q=${encoded}`),
+        ]);
+        const movies = (moviesRes.data.results || []).map(m => ({ ...m, _type: "movie" }));
+        const series = (seriesRes.data.results || []).map(s => ({ ...s, _type: "series" }));
+        const microdramas = (microdramasRes.data.results || []).map(md => ({ ...md, _type: "microdrama" }));
+        setSearchResults([...movies, ...series, ...microdramas]);
+      } else {
+        const endpoint = contentType === "movies" ? `/admin/movies/search?q=${encodeURIComponent(q)}` :
+          contentType === "series" ? `/admin/series/search?q=${encodeURIComponent(q)}` :
+            `/admin/microdramas/search?q=${encodeURIComponent(q)}`;
+        const res = await API.get(endpoint);
+        setSearchResults(res.data.results || []);
+      }
     } catch (err) {
       // Fallback to local search if admin search endpoint doesn't exist
       const localResults = data.filter(item =>
@@ -1143,7 +1155,7 @@ export default function Content() {
           {/* Search Input */}
           <div style={{ marginLeft: "auto", display: "flex", gap: 10, alignItems: "center" }}>
             <SearchBar
-              placeholder={`Search ${contentType}...`}
+              placeholder={contentType === "all" ? "Search all content..." : `Search ${contentType}...`}
               onSearchChange={(q) => {
                 setSearchQuery(q);
                 if (!q.trim()) { setSearchResults(null); return; }
