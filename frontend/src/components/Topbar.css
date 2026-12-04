@@ -890,6 +890,101 @@ body.light .dropdown-item:hover {
   }
 }
 
+@media (max-width: 640px) {
+  .notif-panel {
+    position: fixed;
+    top: 64px;
+    left: 12px;
+    right: 12px;
+    width: auto;
+    max-width: none;
+    border-radius: 12px;
+  }
+
+  .notif-panel-head {
+    padding: 12px 14px;
+    gap: 8px;
+  }
+
+  .notif-panel-head-left {
+    flex-wrap: wrap;
+    gap: 6px 8px;
+    min-width: 0;
+  }
+
+  .notif-panel-title {
+    font-size: 0.88rem;
+  }
+
+  .notif-panel-close {
+    width: 32px;
+    height: 32px;
+    flex-shrink: 0;
+  }
+
+  .notif-panel-body {
+    max-height: min(340px, calc(100vh - 190px));
+    max-height: min(340px, calc(100dvh - 190px));
+  }
+
+  .notif-panel-empty {
+    padding: 28px 16px;
+  }
+
+  .notif-panel-item {
+    padding: 12px 14px;
+    gap: 10px;
+  }
+
+  .notif-panel-item-icon {
+    width: 34px;
+    height: 34px;
+    flex-shrink: 0;
+  }
+
+  .notif-panel-text {
+    min-width: 0;
+    flex: 1;
+  }
+
+  .notif-panel-item-title {
+    word-break: break-word;
+  }
+
+  .notif-panel-foot {
+    padding: 10px 14px;
+  }
+
+  .notif-panel-view-all {
+    width: 100%;
+    justify-content: center;
+    padding: 8px 12px;
+  }
+}
+
+@media (max-width: 380px) {
+  .notif-panel {
+    top: 60px;
+    left: 8px;
+    right: 8px;
+  }
+
+  .notif-panel-head {
+    padding: 10px 12px;
+  }
+
+  .notif-panel-item {
+    padding: 10px 12px;
+  }
+}
+
+@media (hover: none) {
+  .notif-item-arrow {
+    opacity: 0.65;
+    transform: translateX(0);
+  }
+}
+
 /* ========================================================
    ADMIN PROFILE CARD MODAL — ATTRACTIVE LUXURY OTT STYLE
 ======================================================== */
@@ -924,7 +1019,7 @@ body.light .profile-overlay,
   background: #121218;
   border-radius: 24px;
   border: 1px solid rgba(255, 255, 255, 0.1);
-  box-shadow: 
+  box-shadow:
     0 25px 60px -12px rgba(0, 0, 0, 0.8),
     0 0 0 1px rgba(255, 255, 255, 0.06),
     0 8px 32px rgba(255, 94, 30, 0.15);
@@ -939,7 +1034,7 @@ body.light .profile-card,
 .light .profile-card {
   background: #ffffff;
   border: 1px solid #e2e8f0;
-  box-shadow: 
+  box-shadow:
     0 25px 60px -12px rgba(15, 23, 42, 0.18),
     0 0 0 1px rgba(0, 0, 0, 0.04),
     0 10px 30px rgba(255, 94, 30, 0.1);
@@ -949,7 +1044,7 @@ body.light .profile-card,
 .admin-profile-banner {
   position: relative;
   height: 125px;
-  background: 
+  background:
     radial-gradient(circle at 20% 30%, rgba(255, 255, 255, 0.22) 0%, transparent 55%),
     radial-gradient(circle at 85% 65%, rgba(0, 0, 0, 0.25) 0%, transparent 65%),
     linear-gradient(135deg, #FF6A00 0%, #FF2A6D 52%, #8B5CF6 100%);
@@ -1050,7 +1145,7 @@ body.light .admin-profile-banner::after {
   border-radius: 50%;
   background: #121218;
   padding: 4px;
-  box-shadow: 
+  box-shadow:
     0 8px 24px rgba(255, 42, 109, 0.4),
     0 0 0 1px rgba(255, 255, 255, 0.12);
   transition: transform 0.25s ease;
@@ -1058,7 +1153,7 @@ body.light .admin-profile-banner::after {
 
 body.light .admin-profile-avatar-ring {
   background: #ffffff;
-  box-shadow: 
+  box-shadow:
     0 8px 24px rgba(255, 94, 30, 0.25),
     0 0 0 1px rgba(0, 0, 0, 0.08);
 }
@@ -1505,6 +1600,7 @@ body.light .admin-profile-btn.danger:hover {
   from {
     opacity: 0;
   }
+
   to {
     opacity: 1;
   }
@@ -1515,6 +1611,7 @@ body.light .admin-profile-btn.danger:hover {
     opacity: 0;
     transform: scale(0.92) translateY(14px);
   }
+
   100% {
     opacity: 1;
     transform: scale(1) translateY(0);
@@ -1525,10 +1622,12 @@ body.light .admin-profile-btn.danger:hover {
   0% {
     box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7);
   }
+
   70% {
     box-shadow: 0 0 0 7px rgba(16, 185, 129, 0);
   }
+
   100% {
     box-shadow: 0 0 0 0 rgba(16, 185, 129, 0);
   }
-}
+}

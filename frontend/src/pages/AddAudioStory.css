@@ -10,6 +10,8 @@
   flex-direction: column;
   gap: 20px;
   width: 100%;
+  min-width: 0;
+  max-width: 100%;
   animation: pageIn 0.3s cubic-bezier(0.16, 1, 0.3, 1);
   padding-bottom: 40px;
 }
@@ -19,6 +21,8 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
   width: 100%;
   margin-bottom: 2px;
 }
@@ -78,6 +82,8 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 10px;
+  min-width: 0;
   transition: border-color 0.2s ease;
 }
 
@@ -94,6 +100,8 @@ body.light .readiness-card {
   display: flex;
   flex-direction: column;
   gap: 3px;
+  min-width: 0;
+  flex: 1;
 }
 
 .readiness-label {
@@ -108,6 +116,9 @@ body.light .readiness-card {
   font-size: 0.92rem;
   font-weight: 700;
   color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .readiness-badge {
@@ -118,6 +129,7 @@ body.light .readiness-card {
   font-weight: 700;
   padding: 4px 9px;
   border-radius: 6px;
+  flex-shrink: 0;
 }
 
 .readiness-badge.ready {
@@ -158,6 +170,7 @@ body.light .readiness-card {
   flex-direction: column;
   gap: 20px;
   width: 100%;
+  min-width: 0;
 }
 
 /* ---------- Editor Card Sections ---------- */
@@ -171,6 +184,7 @@ body.light .readiness-card {
   gap: 18px;
   transition: border-color 0.2s ease;
   width: 100%;
+  min-width: 0;
 }
 
 .audio-card:hover {
@@ -186,6 +200,8 @@ body.light .audio-card {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
   border-bottom: 1px solid var(--border);
   padding-bottom: 14px;
 }
@@ -235,6 +251,8 @@ body.light .audio-card {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 10px;
 }
 
 .field-label {
@@ -431,6 +449,8 @@ body.light .dropzone-box {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 
 .mode-pills {
@@ -767,4 +787,180 @@ body.light .audio-upload-progress {
   background: var(--primary);
   border-radius: 4px;
   transition: width 0.3s ease;
+}
+
+/* ---------- Episode Modal Layout Helpers ---------- */
+.ep-modal-row-2 {
+  display: grid;
+  grid-template-columns: 1.6fr 1fr;
+  gap: 10px;
+}
+
+.ep-file-pick-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.ep-file-pick-name {
+  font-size: 0.76rem;
+  color: var(--text-muted);
+  max-width: 200px;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ep-modal-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 6px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+
+/* ---------- Touch Devices: Show Media Actions Without Hover ---------- */
+@media (hover: none) {
+  .media-preview-overlay {
+    opacity: 1;
+    background: linear-gradient(to top, rgba(0, 0, 0, 0.7) 0%, rgba(0, 0, 0, 0.2) 60%, transparent 100%);
+    align-items: flex-end;
+    padding-bottom: 10px;
+  }
+}
+
+/* ---------- Mobile & Tablet Responsive ---------- */
+@media (max-width: 768px) {
+  .add-audio-page {
+    gap: 16px;
+    padding-bottom: 24px;
+  }
+
+  .audio-card {
+    padding: 18px 16px;
+    gap: 14px;
+  }
+
+  .audio-studio-grid {
+    gap: 16px;
+  }
+
+  .audio-column {
+    gap: 16px;
+  }
+
+  .media-preview-overlay {
+    opacity: 1;
+    background: linear-gradient(to top, rgba(0, 0, 0, 0.72) 0%, rgba(0, 0, 0, 0.15) 60%, transparent 100%);
+    align-items: flex-end;
+    padding-bottom: 10px;
+  }
+}
+
+@media (max-width: 540px) {
+  .add-audio-page {
+    gap: 14px;
+  }
+
+  .audio-back-btn {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .audio-header-actions {
+    width: 100%;
+  }
+
+  .audio-header-actions .btn {
+    flex: 1;
+    justify-content: center;
+  }
+
+  .add-audio-page .pg-title {
+    font-size: 1.3rem;
+  }
+
+  .readiness-card {
+    padding: 12px 14px;
+  }
+
+  .audio-card {
+    padding: 14px;
+    gap: 12px;
+  }
+
+  .card-head .btn {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .dropzone-box {
+    padding: 12px;
+  }
+
+  .dropzone-content-area {
+    padding: 18px 12px;
+  }
+
+  .audio-ep-row {
+    flex-wrap: wrap;
+    padding: 10px 12px;
+    gap: 10px;
+  }
+
+  .ep-badges-row {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .ep-actions-row {
+    width: 100%;
+    justify-content: flex-end;
+    padding-top: 8px;
+    border-top: 1px solid var(--border);
+  }
+
+  .preview-media-row {
+    align-items: flex-start;
+  }
+
+  .preview-mini-cover {
+    width: 64px;
+    height: 92px;
+  }
+
+  .audio-upload-progress {
+    padding: 12px 14px;
+  }
+
+  .progress-header {
+    flex-wrap: wrap;
+    gap: 6px;
+    font-size: 0.78rem;
+  }
+
+  .audio-ep-modal {
+    padding: 16px !important;
+  }
+
+  .ep-modal-row-2 {
+    grid-template-columns: 1fr;
+  }
+
+  .ep-file-pick-name {
+    max-width: 100%;
+    flex: 1 1 100%;
+  }
+
+  .ep-modal-footer {
+    flex-wrap: wrap;
+  }
+
+  .ep-modal-footer .btn {
+    flex: 1;
+    justify-content: center;
+  }
 }

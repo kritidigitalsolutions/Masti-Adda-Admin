@@ -8,6 +8,8 @@
   display: flex;
   flex-direction: column;
   gap: 24px;
+  min-width: 0;
+  max-width: 100%;
   animation: pageIn 0.4s ease-out;
 }
 
@@ -54,6 +56,8 @@
   border: 1px solid var(--border2);
   border-radius: var(--radius);
   padding: 24px;
+  min-width: 0;
+  max-width: 100%;
   transition: background 0.4s;
   box-shadow: var(--shadow-sm);
 }
@@ -160,7 +164,10 @@ body.light .btn-ghost:hover:not(:disabled) {
 
 /* ---------- Table ---------- */
 .tbl-wrap {
+  width: 100%;
+  max-width: 100%;
   overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
   border-radius: var(--radius-sm);
 }
 
@@ -1069,6 +1076,10 @@ body.light .vp-unavailable {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 12px;
+}
+
+.form-grid-2 .form-full {
+  grid-column: 1 / -1;
 }
 
 /* ========== SEARCH BAR ========== */
@@ -2756,4 +2767,228 @@ body.light .side-drawer-spec-value {
 body.light .side-drawer-foot {
   background: #ffffff;
   border-color: #e2e8f0;
+}
+
+/* ========== CONTENT MANAGEMENT MOBILE RESPONSIVE ========== */
+@media (max-width: 768px) {
+  .page-section {
+    gap: 16px;
+  }
+
+  .pg-header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+  }
+
+  .pg-title {
+    font-size: 1.4rem;
+  }
+
+  .content-box {
+    padding: 16px;
+  }
+
+  .content-box .search-row {
+    flex-direction: column;
+    align-items: stretch !important;
+    gap: 10px !important;
+  }
+
+  .content-box .segmented-switch {
+    max-width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    justify-content: flex-start;
+  }
+
+  .content-box .segmented-switch::-webkit-scrollbar {
+    display: none;
+  }
+
+  .search-bar-wrap {
+    margin-left: 0 !important;
+    width: 100%;
+  }
+
+  .search-bar {
+    min-width: 0;
+    max-width: none;
+    width: 100%;
+  }
+
+  .section-head {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .series-mini-card {
+    flex-wrap: wrap;
+    gap: 14px;
+    padding: 16px;
+  }
+
+  .add-season-btn {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .season-header {
+    flex-wrap: wrap;
+    padding: 12px 14px;
+    gap: 10px;
+  }
+
+  .season-toggle {
+    flex: 1 1 100%;
+  }
+
+  .season-header-actions {
+    margin-left: 0 !important;
+    width: 100%;
+    flex-wrap: wrap;
+  }
+
+  .add-form-card {
+    padding: 16px;
+  }
+
+  .add-form-nested {
+    margin: 10px;
+  }
+
+  .season-content {
+    padding: 10px 12px 14px;
+  }
+
+  .side-drawer-panel {
+    max-width: 100%;
+  }
+
+  .side-drawer-head,
+  .side-drawer-foot {
+    padding: 14px 16px;
+  }
+
+  .side-drawer-body {
+    padding: 0 16px 20px;
+  }
+
+  .side-drawer-hero {
+    width: calc(100% + 32px);
+    margin: 0 -16px;
+    height: 150px;
+  }
+
+  .modal-head {
+    padding: 14px 16px;
+  }
+
+  .modal-body {
+    padding: 16px;
+  }
+
+  .modal-footer {
+    padding: 14px 16px;
+    flex-wrap: wrap;
+  }
+
+  .coming-soon-banner {
+    margin: 0;
+    padding: 14px 16px;
+  }
+}
+
+@media (max-width: 540px) {
+  .pg-title {
+    font-size: 1.25rem;
+    gap: 8px;
+  }
+
+  .content-box {
+    padding: 12px;
+    border-radius: 12px;
+  }
+
+  .content-box .segmented-switch {
+    width: 100%;
+    padding: 3px;
+    gap: 2px;
+  }
+
+  .content-box .segmented-switch-btn {
+    padding: 6px 11px !important;
+    font-size: 0.75rem;
+    flex: 0 0 auto;
+  }
+
+  .pagination {
+    flex-wrap: wrap;
+    gap: 8px !important;
+  }
+
+  .ep-card {
+    gap: 10px;
+    padding: 10px;
+  }
+
+  .ep-thumb-container {
+    width: 76px;
+    height: 46px;
+  }
+
+  .ep-timing {
+    width: 100%;
+    justify-content: flex-start;
+  }
+
+  .ep-actions {
+    border-left: none;
+    padding-left: 0;
+  }
+
+  .cast-img-upload,
+  .cast-img-preview,
+  .cast-img-placeholder {
+    width: 72px;
+    height: 72px;
+  }
+
+  .side-drawer-meta-header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+    margin-top: -40px;
+  }
+
+  .side-drawer-poster {
+    width: 76px;
+    height: 110px;
+  }
+
+  .side-drawer-item-title {
+    font-size: 1.15rem;
+  }
+
+  .side-drawer-section {
+    padding: 14px;
+  }
+
+  .side-drawer-foot {
+    flex-wrap: wrap;
+  }
+
+  .side-drawer-foot .btn {
+    flex: 1;
+  }
+
+  .vp-hero {
+    width: calc(100% + 32px);
+    margin: -16px -16px 0;
+  }
+
+  .vp-hero-overlay {
+    padding: 16px;
+  }
 }

@@ -862,11 +862,10 @@ export default function WebpageLayout() {
                       onChange={(e) => setAddRowTitle(e.target.value)}
                     />
                     <input
-                      className="wl-input"
+                      className="wl-input wl-input--pos"
                       type="number"
                       min="1"
                       placeholder="Pos (optional)"
-                      style={{ maxWidth: "120px" }}
                       value={addRowPos}
                       onChange={(e) => setAddRowPos(e.target.value)}
                     />

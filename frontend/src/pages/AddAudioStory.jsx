@@ -1195,7 +1195,7 @@ export default function AddAudioStory() {
           style={{ zIndex: 1000 }}
         >
           <div
-            className="user-profile-modal"
+            className="user-profile-modal audio-ep-modal"
             onClick={(e) => e.stopPropagation()}
             style={{
               maxWidth: 480,
@@ -1244,7 +1244,7 @@ export default function AddAudioStory() {
             {/* Modal Body */}
             <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
               {/* Title & Duration */}
-              <div style={{ display: "grid", gridTemplateColumns: "1.6fr 1fr", gap: 10 }}>
+              <div className="ep-modal-row-2">
                 <div className="form-field-group">
                   <label className="field-label">
                     Episode Title <span className="required">*</span>
@@ -1312,7 +1312,7 @@ export default function AddAudioStory() {
                   style={{ display: "none" }}
                 />
 
-                <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+                <div className="ep-file-pick-row">
                   <button
                     type="button"
                     className="btn btn-ghost"
@@ -1321,16 +1321,7 @@ export default function AddAudioStory() {
                   >
                     <Upload size={13} /> Select Audio File
                   </button>
-                  <span
-                    style={{
-                      fontSize: "0.76rem",
-                      color: "var(--text-muted)",
-                      maxWidth: "200px",
-                      overflow: "hidden",
-                      textOverflow: "ellipsis",
-                      whiteSpace: "nowrap",
-                    }}
-                  >
+                  <span className="ep-file-pick-name">
                     {modalAudioFile
                       ? modalAudioFile.name
                       : epForm.audioUrl
@@ -1382,7 +1373,7 @@ export default function AddAudioStory() {
                   style={{ display: "none" }}
                 />
 
-                <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+                <div className="ep-file-pick-row">
                   <button
                     type="button"
                     className="btn btn-ghost"
@@ -1391,16 +1382,7 @@ export default function AddAudioStory() {
                   >
                     <Upload size={13} /> Select Image File
                   </button>
-                  <span
-                    style={{
-                      fontSize: "0.76rem",
-                      color: "var(--text-muted)",
-                      maxWidth: "200px",
-                      overflow: "hidden",
-                      textOverflow: "ellipsis",
-                      whiteSpace: "nowrap",
-                    }}
-                  >
+                  <span className="ep-file-pick-name">
                     {modalThumbFile
                       ? modalThumbFile.name
                       : epForm.thumbnailUrl
@@ -1424,16 +1406,7 @@ export default function AddAudioStory() {
             </div>
 
             {/* Modal Footer */}
-            <div
-              style={{
-                display: "flex",
-                justifyContent: "flex-end",
-                gap: 10,
-                marginTop: 6,
-                paddingTop: 12,
-                borderTop: "1px solid var(--border)",
-              }}
-            >
+            <div className="ep-modal-footer">
               <button
                 type="button"
                 className="btn btn-ghost"

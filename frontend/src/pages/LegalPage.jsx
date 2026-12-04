@@ -452,7 +452,7 @@ export default function LegalPage() {
 
               {/* Content Textarea */}
               <div className="legal-field-group">
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                <div className="legal-field-label-row">
                   <label className="legal-field-label">Document Content (Markdown / Plain Text)</label>
                   <span className="legal-footer-info">
                     {getWordCount(selected.content)} words • {selected.content?.length || 0} chars

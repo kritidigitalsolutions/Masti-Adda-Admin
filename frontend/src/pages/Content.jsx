@@ -1153,7 +1153,7 @@ export default function Content() {
           </div>
 
           {/* Search Input */}
-          <div style={{ marginLeft: "auto", display: "flex", gap: 10, alignItems: "center" }}>
+          <div className="search-bar-wrap" style={{ marginLeft: "auto", display: "flex", gap: 10, alignItems: "center" }}>
             <SearchBar
               placeholder={contentType === "all" ? "Search all content..." : `Search ${contentType}...`}
               onSearchChange={(q) => {
@@ -1637,7 +1637,7 @@ export default function Content() {
                     <span>Season {seasonNum}</span>
                     <span className="season-count">{groupedEpisodes[seasonNum].length} episodes</span>
                   </button>
-                  <div style={{ display: "flex", gap: 8, marginLeft: "auto" }}>
+                  <div className="season-header-actions" style={{ display: "flex", gap: 8, marginLeft: "auto" }}>
                     <button
                       className="btn btn-ghost"
                       style={{ padding: "5px 10px", fontSize: "0.8rem" }}
@@ -1991,7 +1991,7 @@ export default function Content() {
                          <option value="yes">Yes — Hide from non-adult users</option>
                        </select>
                      </div>
-                     <div className="form-row form-full" style={{ gridColumn: "span 2", marginTop: 10, marginBottom: 10 }}>
+                     <div className="form-row form-full" style={{ marginTop: 10, marginBottom: 10 }}>
                       <label className="form-label" style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 10 }}>
                         <Layers size={14} /> Selected Categories (Select Multiple)
                       </label>

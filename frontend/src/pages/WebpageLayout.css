@@ -49,6 +49,7 @@
   color: var(--text);
   font-size: 13px;
   flex: 1;
+  min-width: 0;
 }
 
 .wl-mini-search .search-input::placeholder {
@@ -738,6 +739,10 @@ body.light .wl-search-item:hover {
   flex: 1;
 }
 
+.wl-input--pos {
+  max-width: 120px;
+}
+
 .wl-cancel-btn {
   padding: 9px 16px;
   background: transparent;
@@ -1174,4 +1179,257 @@ body.light .wl-banner-title {
 body.light .wl-banner-card {
   background: #f8fafc;
   border-color: #e2e8f0;
+}
+
+/* ── Mobile & Tablet Responsive ─────────────────────────────────────────── */
+
+@media (max-width: 768px) {
+  .wl-page {
+    padding: 16px;
+    gap: 16px;
+  }
+
+  .wl-section-card {
+    padding: 16px;
+    gap: 16px;
+  }
+
+  .wl-header {
+    align-items: stretch;
+  }
+
+  .wl-publish-btn {
+    justify-content: center;
+  }
+
+  .wl-search-wrap {
+    min-width: 0;
+    width: 100%;
+  }
+
+  .wl-banner-grid {
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  }
+
+  /* Carousel row accordion header: stack actions neatly below title row */
+  .wl-accordion-header {
+    flex-wrap: wrap;
+    padding: 12px;
+    gap: 10px;
+  }
+
+  .wl-accordion-title-wrap {
+    flex: 1 1 calc(100% - 40px);
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .wl-accordion-title {
+    max-width: 100%;
+  }
+
+  .wl-title-input {
+    min-width: 140px;
+    width: 100%;
+  }
+
+  .wl-accordion-actions {
+    width: 100%;
+    justify-content: flex-end;
+    padding-top: 8px;
+    border-top: 1px solid var(--border);
+    gap: 6px;
+  }
+
+  body.light .wl-accordion-actions {
+    border-top-color: #e2e8f0;
+  }
+
+  .wl-accordion-body {
+    padding: 0 12px 12px;
+  }
+
+  .wl-curator {
+    padding: 14px;
+    margin-top: 12px;
+  }
+
+  .wl-grid {
+    grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+    gap: 10px;
+  }
+
+  .wl-toast {
+    left: 16px;
+    right: 16px;
+    bottom: 16px;
+  }
+}
+
+@media (max-width: 540px) {
+  .wl-page {
+    padding: 12px;
+    gap: 12px;
+  }
+
+  .wl-header-icon {
+    width: 36px;
+    height: 36px;
+  }
+
+  .wl-title {
+    font-size: 1.2rem;
+  }
+
+  .wl-header .wl-publish-btn {
+    width: 100%;
+  }
+
+  .wl-tabs-wrap {
+    width: 100%;
+    max-width: 100%;
+  }
+
+  .wl-tabs-wrap .segmented-switch {
+    width: 100%;
+    max-width: 100%;
+    display: flex;
+    box-sizing: border-box;
+    padding: 3px;
+    gap: 2px;
+  }
+
+  .wl-tabs-wrap .segmented-switch-btn {
+    flex: 1 1 0;
+    min-width: 0;
+    padding: 6px 8px !important;
+    font-size: 12px;
+  }
+
+  .wl-tabs-wrap .segmented-switch-content {
+    width: 100%;
+    min-width: 0;
+    justify-content: center;
+    gap: 5px;
+  }
+
+  .wl-tabs-wrap .wl-tab-count {
+    min-width: 18px;
+    height: 18px;
+    padding: 0 5px;
+    font-size: 10px;
+    flex-shrink: 0;
+  }
+
+  .wl-slug-badge {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .wl-section-card {
+    padding: 12px;
+    border-radius: 12px;
+  }
+
+  .wl-section-header {
+    gap: 10px;
+  }
+
+  .wl-add-row-btn {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .wl-add-row-form {
+    padding: 12px;
+    gap: 8px;
+  }
+
+  .wl-add-row-form .wl-select,
+  .wl-add-row-form .wl-input,
+  .wl-add-row-form .wl-input--pos {
+    width: 100%;
+    min-width: 0;
+    max-width: none;
+    flex: 1 1 100%;
+  }
+
+  .wl-add-row-form .wl-publish-btn,
+  .wl-add-row-form .wl-cancel-btn {
+    flex: 1 1 110px;
+    justify-content: center;
+  }
+
+  .wl-accordion-header {
+    padding: 10px 12px;
+    gap: 8px;
+  }
+
+  .wl-accordion-actions {
+    flex-wrap: wrap;
+  }
+
+  .wl-curator {
+    padding: 10px;
+    border-radius: 10px;
+  }
+
+  .wl-curator-toolbar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+
+  .wl-mini-search {
+    min-width: 0;
+    width: 100%;
+  }
+
+  .wl-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .wl-card-body {
+    padding: 6px 8px 8px;
+  }
+
+  .wl-card-foot {
+    gap: 3px;
+  }
+
+  .wl-card-foot .wl-type {
+    font-size: 9px;
+    padding: 2px 6px;
+  }
+
+  .wl-banner-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 390px) {
+  .wl-tabs-wrap .segmented-switch-btn {
+    padding: 6px 4px !important;
+    font-size: 10.5px;
+  }
+
+  .wl-tabs-wrap .segmented-switch-content {
+    gap: 3px;
+  }
+
+  .wl-tabs-wrap .segmented-switch-content svg {
+    width: 11px;
+    height: 11px;
+    flex-shrink: 0;
+  }
+
+  .wl-tabs-wrap .wl-tab-count {
+    min-width: 16px;
+    height: 16px;
+    padding: 0 4px;
+    font-size: 9.5px;
+  }
 }

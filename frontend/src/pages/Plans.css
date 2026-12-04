@@ -322,6 +322,7 @@ body.light .feature-builder-box {
 .feature-input-group input {
   height: 40px !important;
   flex: 1;
+  min-width: 0;
 }
 
 .feature-input-group .btn {
@@ -1050,6 +1051,7 @@ body.light .bulk-delete-btn:hover {
 @media (max-width: 860px) {
   .plans-toolbar-top-row .search-field {
     max-width: 100%;
+    min-width: 0;
     width: 100%;
   }
   .plans-toolbar-actions {
@@ -1061,6 +1063,16 @@ body.light .bulk-delete-btn:hover {
     align-items: flex-start;
     gap: 12px;
   }
+  .plans-toolbar-filter-row .segmented-switch {
+    max-width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    justify-content: flex-start;
+  }
+  .plans-toolbar-filter-row .segmented-switch::-webkit-scrollbar {
+    display: none;
+  }
   .plans-sort-group {
     margin-left: 0;
     width: 100%;
@@ -1068,8 +1080,153 @@ body.light .bulk-delete-btn:hover {
   }
   .plans-sort-wrapper {
     flex: 1;
+    min-width: 0;
   }
   .plans-sort-select {
     width: 100%;
+    min-width: 0;
+  }
+}
+
+/* ---------- Page Overflow Safeguards & Modals Layout ---------- */
+.plans-page {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.plans-page .content-box,
+.plans-page .tbl-wrap {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.plans-page .tbl-wrap {
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.plans-pagination-controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.plan-view-details-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+}
+
+.plan-view-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 20px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+}
+
+@media (max-width: 640px) {
+  .plans-page .content-box {
+    padding: 16px;
+  }
+
+  .bulk-actions-bar {
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 10px 12px;
+  }
+
+  .bulk-actions-btns {
+    width: 100%;
+    flex-wrap: wrap;
+  }
+}
+
+@media (max-width: 540px) {
+  .plans-page .pg-title {
+    font-size: 1.35rem;
+  }
+
+  .plans-header-actions {
+    width: 100%;
+  }
+
+  .plans-header-actions .btn {
+    flex: 1;
+    justify-content: center;
+  }
+
+  .plans-page .content-box {
+    padding: 12px;
+    border-radius: 12px;
+  }
+
+  .plans-toolbar-actions .btn {
+    flex: 1;
+    justify-content: center;
+  }
+
+  .plans-toolbar-filter-row .segmented-switch {
+    width: 100%;
+    padding: 3px;
+    gap: 2px;
+  }
+
+  .plans-toolbar-filter-row .segmented-switch-btn {
+    padding: 6px 11px !important;
+    font-size: 0.76rem;
+    flex: 0 0 auto;
+  }
+
+  .plan-tier-card {
+    padding: 16px;
+  }
+
+  .plan-card-price {
+    font-size: 1.55rem;
+  }
+
+  .plan-card-footer {
+    flex-wrap: wrap;
+  }
+
+  .plan-modal-scroll-body {
+    padding: 16px;
+    gap: 14px;
+  }
+
+  .plan-modal-footer {
+    padding: 12px 16px;
+    flex-wrap: wrap;
+  }
+
+  .plan-modal-footer .btn {
+    flex: 1;
+    justify-content: center;
+  }
+
+  .duration-preset-btn {
+    min-width: 0;
+    flex: 1 1 calc(50% - 4px);
+  }
+
+  .plan-view-modal-body {
+    padding: 16px !important;
+  }
+
+  .plan-view-details-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .plan-view-footer {
+    flex-wrap: wrap;
+  }
+
+  .plan-view-footer .btn {
+    flex: 1;
+    justify-content: center;
   }
 }

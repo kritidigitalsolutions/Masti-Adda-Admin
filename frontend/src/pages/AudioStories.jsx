@@ -811,7 +811,7 @@ export default function AudioStories() {
   };
 
   return (
-    <div className="page-section">
+    <div className="page-section audio-lib-page">
       {/* ── Page Header ── */}
       <div className="pg-header">
         <div>
@@ -823,7 +823,7 @@ export default function AudioStories() {
             Manage podcast serials, audio narrations, episode releases, and subscriptions
           </p>
         </div>
-        <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
+        <div className="audio-lib-header-actions" style={{ display: "flex", gap: "8px", alignItems: "center" }}>
           <button
             className="btn btn-ghost"
             onClick={fetchStories}
@@ -907,10 +907,10 @@ export default function AudioStories() {
       {/* ── Main Content Box & Table ── */}
       <div className="content-box">
         {/* Toolbar Row */}
-        <div className="search-row" style={{ justifyContent: "space-between", flexWrap: "wrap", gap: 12 }}>
-          <div style={{ display: "flex", gap: 10, alignItems: "center", flex: 1, minWidth: "260px", flexWrap: "wrap" }}>
+        <div className="search-row audio-lib-toolbar" style={{ justifyContent: "space-between", flexWrap: "wrap", gap: 12 }}>
+          <div className="audio-lib-filters">
             {/* Search Input */}
-            <div className="search-field" style={{ padding: "7px 12px" }}>
+            <div className="search-field audio-lib-search" style={{ padding: "7px 12px" }}>
               <Search size={15} style={{ color: "var(--text-muted)" }} />
               <input
                 placeholder="Search stories by title, author, or narrator..."
@@ -1008,7 +1008,7 @@ export default function AudioStories() {
           </div>
 
           {/* Export & Bulk Actions Group */}
-          <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+          <div className="audio-lib-export-actions">
             {selectedStoryIds.size > 0 && (
               <>
                 <span style={{ fontSize: "0.8rem", color: "var(--text-muted)", marginRight: 4, fontWeight: 500 }}>
@@ -1396,7 +1396,7 @@ export default function AudioStories() {
               </div>
             </div>
 
-            <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
+            <div className="episodes-panel-header-actions" style={{ display: "flex", gap: "8px", alignItems: "center" }}>
               <button
                 className="btn btn-primary"
                 onClick={openAddEpisodeModal}
@@ -1500,7 +1500,7 @@ export default function AudioStories() {
                               <Clock size={11} /> {formatDuration(ep.duration)}
                             </span>
                             {ep.description && (
-                              <span style={{ opacity: 0.7, maxWidth: 300, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                              <span className="episode-item-desc" style={{ opacity: 0.7, maxWidth: 300, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                                 • {ep.description}
                               </span>
                             )}
@@ -1508,7 +1508,7 @@ export default function AudioStories() {
                         </div>
                       </div>
 
-                      <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                      <div className="episode-item-actions">
                         {ep.audioUrl && (
                           <button
                             className={`audio-preview-btn ${isCurrentPlaying ? "playing" : ""}`}
@@ -1550,7 +1550,7 @@ export default function AudioStories() {
       {viewingStory && (
         <div className="modal-overlay" onClick={() => setViewingStory(null)}>
           <div
-            className="user-profile-modal"
+            className="user-profile-modal audio-profile-modal"
             onClick={(e) => e.stopPropagation()}
             style={{ maxWidth: 480 }}
           >
@@ -1816,18 +1816,9 @@ export default function AudioStories() {
               }}
             >
               {/* Scrollable Modal Content Body */}
-              <div
-                style={{
-                  flex: 1,
-                  overflowY: "auto",
-                  padding: "18px 20px",
-                  display: "flex",
-                  flexDirection: "column",
-                  gap: 14,
-                }}
-              >
+              <div className="audio-modal-body">
                 {/* Title & Priority */}
-              <div style={{ display: "grid", gridTemplateColumns: "3fr 1fr", gap: 10 }}>
+              <div className="audio-form-grid-title">
                 <div style={{ display: "flex", flexDirection: "column", gap: 5 }}>
                   <label style={{ fontSize: "0.76rem", fontWeight: 600, color: "var(--text-soft)" }}>
                     Story Title *
@@ -1873,7 +1864,7 @@ export default function AudioStories() {
               </div>
 
               {/* Author & Narrator */}
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
+              <div className="audio-form-grid-2">
                 <div style={{ display: "flex", flexDirection: "column", gap: 5 }}>
                   <label style={{ fontSize: "0.76rem", fontWeight: 600, color: "var(--text-soft)" }}>
                     Author / Writer
@@ -2046,7 +2037,7 @@ export default function AudioStories() {
               )}
 
               {/* Artwork: Cover Image & Banner Image */}
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, marginTop: 4 }}>
+              <div className="audio-form-grid-2" style={{ marginTop: 4 }}>
                 {/* Cover Image Upload */}
                 <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
                   <label style={{ fontSize: "0.76rem", fontWeight: 600, color: "var(--text-soft)" }}>
@@ -2138,17 +2129,7 @@ export default function AudioStories() {
               </div>
 
               {/* Fixed Footer Actions */}
-              <div
-                style={{
-                  display: "flex",
-                  justifyContent: "flex-end",
-                  gap: 10,
-                  padding: "14px 20px",
-                  borderTop: "1px solid var(--border)",
-                  background: "var(--bg2)",
-                  flexShrink: 0,
-                }}
-              >
+              <div className="audio-modal-foot">
                 <button
                   type="button"
                   className="btn btn-ghost"
@@ -2238,18 +2219,9 @@ export default function AudioStories() {
               }}
             >
               {/* Scrollable Form Body */}
-              <div
-                style={{
-                  flex: 1,
-                  overflowY: "auto",
-                  padding: "18px 20px",
-                  display: "flex",
-                  flexDirection: "column",
-                  gap: 14,
-                }}
-              >
+              <div className="audio-modal-body">
               {/* Episode Number & Title */}
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 3fr", gap: 10 }}>
+              <div className="audio-form-grid-ep">
                 <div style={{ display: "flex", flexDirection: "column", gap: 5 }}>
                   <label style={{ fontSize: "0.76rem", fontWeight: 600, color: "var(--text-soft)" }}>
                     Ep # *
@@ -2417,17 +2389,7 @@ export default function AudioStories() {
               </div>
 
               {/* Fixed Footer Actions */}
-              <div
-                style={{
-                  display: "flex",
-                  justifyContent: "flex-end",
-                  gap: 10,
-                  padding: "14px 20px",
-                  borderTop: "1px solid var(--border)",
-                  background: "var(--bg2)",
-                  flexShrink: 0,
-                }}
-              >
+              <div className="audio-modal-foot">
                 <button
                   type="button"
                   className="btn btn-ghost"

@@ -736,7 +736,7 @@ export default function PlansPage() {
   };
 
   return (
-    <div className="page-section">
+    <div className="page-section plans-page">
       {/* ── Page Header ── */}
       <div className="pg-header">
         <div>
@@ -746,7 +746,7 @@ export default function PlansPage() {
           </h1>
           <p className="pg-sub">Configure membership tiers, pricing models, and subscriber benefits</p>
         </div>
-        <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+        <div className="plans-header-actions" style={{ display: "flex", gap: 8, alignItems: "center" }}>
           <button
             className="btn btn-ghost"
             onClick={fetchPlans}
@@ -1199,7 +1199,7 @@ export default function PlansPage() {
                   of {filteredAndSortedPlans.length} plans
                 </span>
 
-                <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                <div className="plans-pagination-controls">
                   <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
                     <span style={{ fontSize: "0.74rem", color: "var(--text-muted)" }}>Per page:</span>
                     <select
@@ -1419,7 +1419,7 @@ export default function PlansPage() {
                   of {filteredAndSortedPlans.length} plans
                 </span>
 
-                <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                <div className="plans-pagination-controls">
                   <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
                     <span style={{ fontSize: "0.74rem", color: "var(--text-muted)" }}>Per page:</span>
                     <select
@@ -1850,14 +1850,8 @@ export default function PlansPage() {
               </button>
             </div>
 
-            <div className="modal-body" style={{ padding: 22 }}>
-              <div
-                style={{
-                  display: "grid",
-                  gridTemplateColumns: "repeat(2, 1fr)",
-                  gap: 12,
-                }}
-              >
+            <div className="modal-body plan-view-modal-body" style={{ padding: 22 }}>
+              <div className="plan-view-details-grid">
                 <div
                   className="p-detail-card"
                   style={{ background: "var(--bg3)", padding: "14px", borderRadius: "10px" }}
@@ -2059,16 +2053,7 @@ export default function PlansPage() {
               </div>
 
               {/* View Modal Footer Actions */}
-              <div
-                style={{
-                  display: "flex",
-                  justifyContent: "flex-end",
-                  gap: 10,
-                  marginTop: 20,
-                  paddingTop: 14,
-                  borderTop: "1px solid var(--border)",
-                }}
-              >
+              <div className="plan-view-footer">
                 <button
                   type="button"
                   className="btn btn-ghost"
