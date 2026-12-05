@@ -812,31 +812,31 @@ export default function AudioStories() {
 
   return (
     <div className="page-section audio-lib-page">
-      {/* ── Page Header ── */}
-      <div className="pg-header">
-        <div>
-          <h1 className="pg-title">
-            <Headphones className="pg-title-icon" size={20} />
-            Audio Stories Library
-          </h1>
-          <p className="pg-sub">
-            Manage podcast serials, audio narrations, episode releases, and subscriptions
-          </p>
+      {/* ── Page Header (Hero Banner) ── */}
+      <div className="pg-header audio-hero-banner">
+        <div className="audio-hero-left">
+          <div className="audio-hero-icon">
+            <Headphones size={22} />
+          </div>
+          <div>
+            <h1 className="pg-title">Audio Stories Library</h1>
+            <p className="pg-sub">
+              Manage podcast serials, audio narrations, episode releases, and subscriptions
+            </p>
+          </div>
         </div>
-        <div className="audio-lib-header-actions" style={{ display: "flex", gap: "8px", alignItems: "center" }}>
+        <div className="audio-lib-header-actions">
           <button
-            className="btn btn-ghost"
+            className="btn btn-ghost audio-refresh-btn"
             onClick={fetchStories}
             disabled={loading}
             title="Refresh Audio Stories List"
-            style={{ padding: "6px 12px", fontSize: "0.78rem", height: "auto" }}
           >
             <RefreshCw size={14} className={loading ? "spin-icon" : ""} /> Refresh
           </button>
           <button
-            className="btn btn-primary"
+            className="btn btn-primary audio-create-btn"
             onClick={() => navigate("/dashboard/add-audio-story")}
-            style={{ padding: "6px 14px", fontSize: "0.78rem", height: "auto" }}
           >
             <Plus size={15} /> Add Audio Story
           </button>
@@ -844,8 +844,8 @@ export default function AudioStories() {
       </div>
 
       {/* ── Symmetrical 4-Card Executive KPI Grid ── */}
-      <div className="kpi-grid">
-        <div className="kpi-card">
+      <div className="kpi-grid audio-kpi-grid">
+        <div className="kpi-card accent-gold">
           <div className="kpi-header">
             <span className="kpi-label">Total Stories</span>
             <div className="kpi-icon-badge icon-amber">
@@ -858,7 +858,7 @@ export default function AudioStories() {
           </div>
         </div>
 
-        <div className="kpi-card">
+        <div className="kpi-card accent-emerald">
           <div className="kpi-header">
             <span className="kpi-label">Published Live</span>
             <div className="kpi-icon-badge icon-emerald">
@@ -873,7 +873,7 @@ export default function AudioStories() {
           </div>
         </div>
 
-        <div className="kpi-card">
+        <div className="kpi-card accent-indigo">
           <div className="kpi-header">
             <span className="kpi-label">Premium Content</span>
             <div className="kpi-icon-badge icon-indigo">
@@ -888,7 +888,7 @@ export default function AudioStories() {
           </div>
         </div>
 
-        <div className="kpi-card">
+        <div className="kpi-card accent-pink">
           <div className="kpi-header">
             <span className="kpi-label">Total Episodes</span>
             <div className="kpi-icon-badge icon-pink">
@@ -905,7 +905,7 @@ export default function AudioStories() {
       </div>
 
       {/* ── Main Content Box & Table ── */}
-      <div className="content-box">
+      <div className="content-box audio-content-card">
         {/* Toolbar Row */}
         <div className="search-row audio-lib-toolbar" style={{ justifyContent: "space-between", flexWrap: "wrap", gap: 12 }}>
           <div className="audio-lib-filters">
@@ -1016,8 +1016,7 @@ export default function AudioStories() {
                 </span>
                 <button
                   onClick={handleBulkDelete}
-                  className="btn btn-ghost"
-                  style={{ fontSize: "0.78rem", padding: "5px 10px", height: "auto", color: "#f43f5e", borderColor: "rgba(244, 63, 94, 0.3)" }}
+                  className="audio-bulk-delete-pill"
                   title="Delete selected stories"
                 >
                   <Trash2 size={13} /> Delete Selected
@@ -1026,21 +1025,19 @@ export default function AudioStories() {
             )}
             <button
               onClick={handleExportExcel}
-              className="btn btn-ghost"
-              style={{ fontSize: "0.78rem", padding: "5px 12px", height: "auto" }}
+              className="audio-export-pill excel"
               title={selectedStoryIds.size > 0 ? "Export selected stories to Excel" : "Export current list to Excel"}
             >
-              <FileSpreadsheet size={14} style={{ color: "#10b981" }} />
-              {selectedStoryIds.size > 0 ? "Export Selected" : "Export Excel"}
+              <FileSpreadsheet size={15} />
+              <span>{selectedStoryIds.size > 0 ? "Export Selected" : "Excel"}</span>
             </button>
             <button
               onClick={handleExportPDF}
-              className="btn btn-ghost"
-              style={{ fontSize: "0.78rem", padding: "5px 12px", height: "auto" }}
+              className="audio-export-pill pdf"
               title={selectedStoryIds.size > 0 ? "Export selected stories to PDF" : "Export current list to PDF"}
             >
-              <FileText size={14} style={{ color: "#FF0F8A" }} />
-              Export PDF
+              <FileText size={15} />
+              <span>PDF</span>
             </button>
           </div>
         </div>

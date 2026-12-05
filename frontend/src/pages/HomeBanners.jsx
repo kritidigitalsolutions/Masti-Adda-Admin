@@ -317,32 +317,32 @@ export default function HomeBannersPage() {
 
   return (
     <div className="home-banners-container">
-      {/* Page Header */}
-      <div className="pg-header">
-        <div>
-          <h1 className="pg-title">
-            <Film className="pg-title-icon" size={20} />
-            Homepage Hero Banners
-          </h1>
-          <p className="pg-sub">
-            Feature movies, web series, and microdramas on the main app homepage carousel
-          </p>
+      {/* Page Header (Hero Banner) */}
+      <div className="pg-header hb-hero-banner">
+        <div className="hb-hero-left">
+          <div className="hb-hero-icon">
+            <Film size={22} />
+          </div>
+          <div>
+            <h1 className="pg-title">Homepage Hero Banners</h1>
+            <p className="pg-sub">
+              Feature movies, web series, and microdramas on the main app homepage carousel
+            </p>
+          </div>
         </div>
 
-        <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
+        <div className="hb-header-actions">
           <button
-            className="btn btn-ghost"
+            className="btn btn-ghost hb-refresh-btn"
             onClick={fetchHomeBanners}
             disabled={fetching}
             title="Refresh Banners List"
-            style={{ padding: "6px 12px", fontSize: "0.78rem", height: "auto" }}
           >
             <RefreshCw size={14} className={fetching ? "spin-icon" : ""} /> Refresh
           </button>
           <button
-            className="btn btn-primary"
+            className="btn btn-primary hb-create-btn"
             onClick={handleOpenAddModal}
-            style={{ display: "flex", alignItems: "center", gap: 8 }}
           >
             <Plus size={16} /> Add Hero Banners
           </button>
@@ -374,8 +374,8 @@ export default function HomeBannersPage() {
       </AnimatePresence>
 
       {/* 3-Card Symmetrical Executive KPI Grid */}
-      <div className="kpi-grid kpi-grid-3">
-        <div className="kpi-card">
+      <div className="kpi-grid kpi-grid-3 hb-kpi-grid">
+        <div className="kpi-card accent-gold">
           <div className="kpi-header">
             <span className="kpi-label">Total Hero Banners</span>
             <div className="kpi-icon-badge icon-amber">
@@ -388,7 +388,7 @@ export default function HomeBannersPage() {
           </div>
         </div>
 
-        <div className="kpi-card">
+        <div className="kpi-card accent-emerald">
           <div className="kpi-header">
             <span className="kpi-label">Active Banners</span>
             <div className="kpi-icon-badge icon-emerald">
@@ -403,7 +403,7 @@ export default function HomeBannersPage() {
           </div>
         </div>
 
-        <div className="kpi-card">
+        <div className="kpi-card accent-rose">
           <div className="kpi-header">
             <span className="kpi-label">Inactive Banners</span>
             <div className="kpi-icon-badge icon-pink">
@@ -420,21 +420,13 @@ export default function HomeBannersPage() {
       </div>
 
       {/* Main Content Box & Toolbar */}
-      <div className="content-box">
+      <div className="content-box hb-content-card">
         {/* Toolbar Row */}
-        <div
-          className="search-row"
-          style={{
-            justifyContent: "space-between",
-            flexWrap: "wrap",
-            gap: 12,
-            marginBottom: 16,
-          }}
-        >
-          <div style={{ display: "flex", gap: 10, alignItems: "center", flex: 1, minWidth: "260px", flexWrap: "wrap" }}>
+        <div className="search-row hb-toolbar">
+          <div className="hb-toolbar-left">
             {/* Search Input */}
-            <div className="search-field" style={{ padding: "7px 12px" }}>
-              <Search size={15} style={{ color: "var(--text-muted)" }} />
+            <div className="search-field hb-search-field">
+              <Search size={15} style={{ color: "var(--text-muted)", flexShrink: 0 }} />
               <input
                 placeholder="Search hero banners by title..."
                 value={searchQuery}
@@ -460,7 +452,7 @@ export default function HomeBannersPage() {
             </div>
 
             {/* Segmented Filter Switch */}
-            <div className="segmented-switch">
+            <div className="segmented-switch hb-filter-switch">
               {[
                 { id: "all", label: "All Banners" },
                 { id: "active", label: "Active" },
@@ -489,7 +481,7 @@ export default function HomeBannersPage() {
           </div>
 
           {/* View Toggle Group */}
-          <div className="segmented-switch">
+          <div className="segmented-switch hb-view-switch">
             <button
               className={`segmented-switch-btn ${viewMode === "table" ? "active" : ""}`}
               onClick={() => setViewMode("table")}
@@ -567,8 +559,9 @@ export default function HomeBannersPage() {
             )}
           </div>
         ) : viewMode === "table" ? (
-          /* Table View */
-          <div className="tbl-wrap">
+          /* Table View (Desktop) + Mobile Card List */
+          <>
+          <div className="tbl-wrap hb-desktop-table">
             <table className="tbl tbl-banners">
               <thead>
                 <tr>
@@ -722,6 +715,114 @@ export default function HomeBannersPage() {
               </tbody>
             </table>
           </div>
+
+          <div className="hb-mobile-list">
+            {filteredBanners.map((banner, index) => {
+              const content = banner.contentId || {};
+              const contentType = (content.type || banner.contentType || "movie").toLowerCase();
+              const imageUrl = getImageUrl(content.banner || content.poster || "");
+
+              return (
+                <div className="hb-mobile-card" key={banner._id}>
+                  <div className="hb-mobile-card-top">
+                    {imageUrl ? (
+                      <img
+                        src={imageUrl}
+                        alt={content.title || "Banner"}
+                        className="hb-mobile-thumb"
+                        onError={(e) => {
+                          e.target.onerror = null;
+                          e.target.src = "https://via.placeholder.com/110x62?text=No+Image";
+                        }}
+                        onClick={() => setPreviewBanner(banner)}
+                      />
+                    ) : (
+                      <div className="hb-mobile-thumb" onClick={() => setPreviewBanner(banner)}>
+                        <ImageIcon size={20} />
+                      </div>
+                    )}
+
+                    <div className="hb-mobile-meta">
+                      <div className="hb-mobile-title" onClick={() => setPreviewBanner(banner)}>
+                        {content.title || "Untitled Content"}
+                      </div>
+                      <div className="hb-mobile-sub">
+                        Lang: {content.language || "N/A"} • Year: {content.releaseYear || "N/A"}
+                      </div>
+                      <div className="hb-mobile-badges">
+                        <span className={`banner-type-badge ${contentType}`}>
+                          {contentType}
+                        </span>
+                        <label
+                          className="switch-label"
+                          title={banner.isActive !== false ? "Active (Click to deactivate)" : "Inactive (Click to activate)"}
+                        >
+                          <input
+                            type="checkbox"
+                            className="switch-input"
+                            checked={banner.isActive !== false}
+                            onChange={() => handleToggleActive(banner)}
+                          />
+                          <span className={`switch-track ${banner.isActive !== false ? "active" : ""}`}>
+                            <span className="switch-thumb"></span>
+                          </span>
+                        </label>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="hb-mobile-card-foot">
+                    <div className="order-pill-wrap" title="Click to edit display order">
+                      <span className="order-hash">#</span>
+                      <input
+                        type="number"
+                        min="1"
+                        max={banners.length}
+                        value={banner.order}
+                        onChange={(e) => {
+                          const newBanners = [...banners];
+                          newBanners[index].order = e.target.value;
+                          setBanners(newBanners);
+                        }}
+                        onBlur={(e) => handleDirectOrderChange(index, e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter") e.target.blur();
+                        }}
+                        className="order-pill-input"
+                      />
+                    </div>
+
+                    <div className="tbl-actions">
+                      <button
+                        className="icon-btn"
+                        onClick={() => setPreviewBanner(banner)}
+                        title="Preview Hero Banner"
+                        style={{ color: "#3b82f6" }}
+                      >
+                        <Eye size={15} />
+                      </button>
+                      <button
+                        className="icon-btn"
+                        onClick={() => handleOpenEditModal(banner)}
+                        title="Edit Hero Banner"
+                        style={{ color: "#f59e0b" }}
+                      >
+                        <Edit2 size={15} />
+                      </button>
+                      <button
+                        className="icon-btn del"
+                        onClick={() => handleDeleteBanner(banner._id, content.title)}
+                        title="Remove Banner"
+                      >
+                        <Trash2 size={15} />
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+          </>
         ) : (
           /* Grid Cards View */
           <div className="banner-grid">
@@ -871,7 +972,7 @@ export default function HomeBannersPage() {
       {/* Add Home Banners Modal */}
       {showModal && (
         <div className="modal-overlay">
-          <div className="modal-box" style={{ maxWidth: 760 }}>
+          <div className="modal-box hb-modal-box">
             <div className="modal-head">
               <h3>🎬 Feature Content on Homepage Hero Slider</h3>
               <button className="modal-close" onClick={handleCloseModal}>
@@ -904,8 +1005,8 @@ export default function HomeBannersPage() {
                   )}
                 </div>
 
-                {/* Type Filter Tabs inside Selector */}
-                <div style={{ display: "flex", gap: "6px", flexWrap: "wrap" }}>
+                {/* Type Filter Segmented Switch inside Selector */}
+                <div className="segmented-switch hb-filter-switch" style={{ width: "fit-content", maxWidth: "100%" }}>
                   {[
                     { id: "all", label: "All Content" },
                     { id: "movie", label: "Movies" },
@@ -915,28 +1016,24 @@ export default function HomeBannersPage() {
                     <button
                       key={t.id}
                       type="button"
+                      className={`segmented-switch-btn ${modalFilterType === t.id ? "active" : ""}`}
                       onClick={() => setModalFilterType(t.id)}
-                      style={{
-                        padding: "5px 12px",
-                        borderRadius: "20px",
-                        fontSize: "0.78rem",
-                        fontWeight: 600,
-                        border: "1px solid",
-                        borderColor: modalFilterType === t.id ? "var(--primary)" : "var(--border)",
-                        background: modalFilterType === t.id ? "rgba(255, 122, 26, 0.15)" : "transparent",
-                        color: modalFilterType === t.id ? "#FF7A1A" : "var(--text-muted)",
-                        cursor: "pointer",
-                        transition: "all 0.2s ease",
-                      }}
                     >
-                      {t.label}
+                      {modalFilterType === t.id && (
+                        <motion.div
+                          layoutId="modalBannerTypePill"
+                          className="segmented-switch-active-bg"
+                          transition={{ type: "spring", stiffness: 450, damping: 32 }}
+                        />
+                      )}
+                      <span style={{ position: "relative", zIndex: 1 }}>{t.label}</span>
                     </button>
                   ))}
                 </div>
 
                 {/* Content Table Selector */}
                 <div className="modal-table-container">
-                  <table className="modal-table">
+                  <table className="modal-table hb-modal-select-table">
                     <thead>
                       <tr>
                         <th style={{ width: "50px", textAlign: "center" }}>Select</th>
@@ -1030,6 +1127,56 @@ export default function HomeBannersPage() {
                       )}
                     </tbody>
                   </table>
+
+                  <div className="hb-modal-select-mobile">
+                    {filteredContentToSelect.length === 0 ? (
+                      <div style={{ textAlign: "center", padding: "32px 12px", color: "var(--text-muted)", fontSize: "0.84rem" }}>
+                        No available content found matching your search.
+                      </div>
+                    ) : (
+                      filteredContentToSelect.map((c) => {
+                        const isSelected = selectedContentIds.includes(c._id);
+                        const imgUrl = getImageUrl(c.banner || c.poster || "");
+                        const contentType = (c.type || "content").toLowerCase();
+
+                        return (
+                          <div
+                            key={c._id}
+                            className={`hb-modal-select-card ${isSelected ? "selected-row" : ""}`}
+                            onClick={() => handleToggleSelectContent(c._id)}
+                          >
+                            <div className="modal-checkbox" style={{ flexShrink: 0, margin: 0 }}>
+                              {isSelected && <Check size={12} />}
+                            </div>
+                            {imgUrl ? (
+                              <img
+                                src={imgUrl}
+                                alt={c.title}
+                                className="hb-modal-select-thumb"
+                                onError={(e) => {
+                                  e.target.onerror = null;
+                                  e.target.src = "https://via.placeholder.com/110x62?text=No+Banner";
+                                }}
+                              />
+                            ) : (
+                              <div className="hb-modal-select-thumb">
+                                <ImageIcon size={16} />
+                              </div>
+                            )}
+                            <div className="hb-modal-select-info">
+                              <div className="hb-modal-select-title">{c.title}</div>
+                              <div className="hb-modal-select-sub">
+                                <span className={`banner-type-badge ${contentType}`} style={{ fontSize: "0.66rem", padding: "2px 7px" }}>
+                                  {contentType}
+                                </span>
+                                <span>{c.language || "N/A"}</span>
+                              </div>
+                            </div>
+                          </div>
+                        );
+                      })
+                    )}
+                  </div>
                 </div>
               </div>
 
@@ -1109,7 +1256,7 @@ export default function HomeBannersPage() {
                   <label style={{ fontSize: "0.84rem", fontWeight: 600, color: "var(--text)", marginBottom: 4 }}>
                     Display Order Priority
                   </label>
-                  <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
                     <span style={{ color: "#FF7A1A", fontWeight: 700 }}>#</span>
                     <input
                       type="number"
@@ -1197,74 +1344,29 @@ export default function HomeBannersPage() {
       {previewBanner && (
         <div className="modal-overlay" onClick={() => setPreviewBanner(null)}>
           <div
-            className="modal-box"
+            className="modal-box hb-preview-modal"
             onClick={(e) => e.stopPropagation()}
-            style={{
-              maxWidth: 700,
-              padding: 0,
-              borderRadius: "16px",
-              background: "#090d16",
-              overflow: "hidden",
-              border: "1px solid var(--border)",
-              boxShadow: "0 20px 50px rgba(0, 0, 0, 0.6)",
-            }}
           >
-            <div
-              style={{
-                position: "relative",
-                width: "100%",
-                aspectRatio: "16 / 9",
-                background: "#000",
-              }}
-            >
-              <img
-                src={getImageUrl(
-                  previewBanner.contentId?.banner || previewBanner.contentId?.poster || ""
-                )}
-                alt={previewBanner.contentId?.title || "Banner"}
-                style={{
-                  width: "100%",
-                  height: "100%",
-                  objectFit: "cover",
-                }}
-              />
-              <div
-                style={{
-                  position: "absolute",
-                  inset: 0,
-                  background:
-                    "linear-gradient(to top, rgba(9,13,22,1) 12%, rgba(9,13,22,0.4) 60%, transparent 100%)",
-                }}
-              />
-              <button
-                onClick={() => setPreviewBanner(null)}
-                style={{
-                  position: "absolute",
-                  top: 14,
-                  right: 14,
-                  background: "rgba(0,0,0,0.6)",
-                  border: "1px solid rgba(255,255,255,0.2)",
-                  color: "#fff",
-                  padding: 6,
-                  borderRadius: "50%",
-                  cursor: "pointer",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                }}
-              >
-                <X size={18} />
-              </button>
+            <div className="hb-preview-stage">
+              <div className="hb-preview-media">
+                <img
+                  src={getImageUrl(
+                    previewBanner.contentId?.banner || previewBanner.contentId?.poster || ""
+                  )}
+                  alt={previewBanner.contentId?.title || "Banner"}
+                  className="hb-preview-img"
+                />
+                <div className="hb-preview-gradient" />
+                <button
+                  onClick={() => setPreviewBanner(null)}
+                  className="hb-preview-close"
+                >
+                  <X size={18} />
+                </button>
+              </div>
 
-              <div
-                style={{
-                  position: "absolute",
-                  bottom: 20,
-                  left: 20,
-                  right: 20,
-                }}
-              >
-                <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 6 }}>
+              <div className="hb-preview-info">
+                <div className="hb-preview-badges">
                   <span className="banner-order-badge" style={{ position: "relative", top: 0, left: 0 }}>
                     #{previewBanner.order}
                   </span>
@@ -1284,13 +1386,13 @@ export default function HomeBannersPage() {
                     {previewBanner.isActive !== false ? "Active" : "Inactive"}
                   </span>
                 </div>
-                <h2 style={{ fontSize: "1.4rem", fontWeight: 800, color: "#fff", margin: "0 0 4px" }}>
+                <h2 className="hb-preview-title">
                   {previewBanner.contentId?.title || "Untitled Content"}
                 </h2>
-                <p style={{ fontSize: "0.84rem", color: "#cbd5e1", margin: 0, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}>
+                <p className="hb-preview-desc">
                   {previewBanner.contentId?.description || "No description provided."}
                 </p>
-                <div style={{ fontSize: "0.78rem", color: "#94a3b8", marginTop: 8 }}>
+                <div className="hb-preview-meta">
                   Language: {previewBanner.contentId?.language || "N/A"} • Release Year: {previewBanner.contentId?.releaseYear || "N/A"}
                 </div>
               </div>

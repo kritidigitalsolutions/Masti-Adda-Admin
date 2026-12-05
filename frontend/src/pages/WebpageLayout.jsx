@@ -721,6 +721,63 @@ export default function WebpageLayout() {
         </button>
       </div>
 
+      {/* ── Executive KPI Overview ── */}
+      <div className="kpi-grid wl-kpi-grid">
+        <div className="kpi-card accent-gold">
+          <div className="kpi-header">
+            <span className="kpi-label">Hero Banners</span>
+            <div className="kpi-icon-badge icon-amber">
+              <ImageIcon size={15} />
+            </div>
+          </div>
+          <div className="kpi-value">{heroBanners.length}</div>
+          <div className="kpi-footer" style={{ color: "var(--text-muted)" }}>
+            Top slider showcase titles
+          </div>
+        </div>
+
+        <div className="kpi-card accent-indigo">
+          <div className="kpi-header">
+            <span className="kpi-label">Carousel Rows</span>
+            <div className="kpi-icon-badge icon-indigo">
+              <Rows3 size={15} />
+            </div>
+          </div>
+          <div className="kpi-value" style={{ color: "#6366F1" }}>{sections.length}</div>
+          <div className="kpi-footer" style={{ color: "#6366F1" }}>
+            Active website sections
+          </div>
+        </div>
+
+        <div className="kpi-card accent-emerald">
+          <div className="kpi-header">
+            <span className="kpi-label">Curated Items</span>
+            <div className="kpi-icon-badge icon-emerald">
+              <CheckCircle size={15} />
+            </div>
+          </div>
+          <div className="kpi-value" style={{ color: "#10B981" }}>
+            {sections.reduce((acc, s) => acc + (s.items?.length || 0), 0)}
+          </div>
+          <div className="kpi-footer" style={{ color: "#10B981" }}>
+            Assigned across carousel rows
+          </div>
+        </div>
+
+        <div className="kpi-card accent-blue">
+          <div className="kpi-header">
+            <span className="kpi-label">Catalog Pool</span>
+            <div className="kpi-icon-badge icon-blue">
+              <LayoutTemplate size={15} />
+            </div>
+          </div>
+          <div className="kpi-value">{allContent.length}</div>
+          <div className="kpi-footer" style={{ color: "var(--text-muted)" }}>
+            Available movies &amp; series
+          </div>
+        </div>
+      </div>
+
       {/* ── Segmented Switch Tabs (per UI Rule) ── */}
       <div className="wl-tabs-wrap">
         <div className="segmented-switch">

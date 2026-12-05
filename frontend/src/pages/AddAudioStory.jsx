@@ -334,78 +334,75 @@ export default function AddAudioStory() {
 
   return (
     <div className="add-audio-page">
-      {/* ── Top Header Navigation ── */}
-      <div className="audio-header-top">
-        <button
-          type="button"
-          className="audio-back-btn"
-          onClick={() => navigate("/dashboard/audio-content")}
-          title="Back to library"
-        >
-          <ArrowLeft size={15} />
-          <span>Back to Audio Stories</span>
-        </button>
-
-        <div className="audio-header-actions">
+      {/* ── Executive Studio Hero Banner ── */}
+      <div className="audio-studio-hero">
+        <div className="audio-header-top">
           <button
             type="button"
-            className="btn btn-ghost"
-            onClick={handlePromptReset}
-            disabled={loading}
-            style={{ fontSize: "0.82rem", padding: "7px 14px" }}
+            className="audio-back-btn"
+            onClick={() => navigate("/dashboard/audio-content")}
+            title="Back to library"
           >
-            <RotateCcw size={14} />
-            <span>Reset</span>
+            <ArrowLeft size={15} />
+            <span>Back to Audio Stories</span>
           </button>
 
-          <button
-            type="button"
-            className="btn btn-primary"
-            onClick={handleSubmit}
-            disabled={loading}
-            style={{
-              fontSize: "0.82rem",
-              padding: "7px 18px",
-              fontWeight: 600,
-              display: "flex",
-              alignItems: "center",
-              gap: 6,
-            }}
-          >
-            {loading ? (
-              <>
-                <div className="spin-icon">
-                  <RotateCcw size={14} />
-                </div>
-                <span>Publishing...</span>
-              </>
-            ) : (
-              <>
-                <Rocket size={15} />
-                <span>Publish Story</span>
-              </>
-            )}
-          </button>
+          <div className="audio-header-actions">
+            <button
+              type="button"
+              className="btn btn-ghost audio-reset-pill"
+              onClick={handlePromptReset}
+              disabled={loading}
+            >
+              <RotateCcw size={14} />
+              <span>Reset</span>
+            </button>
+
+            <button
+              type="button"
+              className="btn btn-primary audio-publish-cta audio-publish-cta-pill"
+              onClick={handleSubmit}
+              disabled={loading}
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: 6,
+              }}
+            >
+              {loading ? (
+                <>
+                  <div className="spin-icon">
+                    <RotateCcw size={14} />
+                  </div>
+                  <span>Publishing...</span>
+                </>
+              ) : (
+                <>
+                  <Rocket size={15} />
+                  <span>Publish Story</span>
+                </>
+              )}
+            </button>
+          </div>
         </div>
-      </div>
 
-      {/* ── Page Title ── */}
-      <div className="pg-header" style={{ paddingBottom: 0 }}>
-        <div>
-          <h1 className="pg-title">
-            <Headphones className="pg-title-icon" size={22} />
-            Publish New Audio Story
-          </h1>
-          <p className="pg-sub">
-            Fill in the metadata, upload cover artwork, and organize audio episodes for OTT listeners
-          </p>
+        <div className="audio-studio-hero-main">
+          <div className="audio-studio-hero-icon">
+            <Headphones size={22} />
+          </div>
+          <div>
+            <h1 className="pg-title">Publish New Audio Story</h1>
+            <p className="pg-sub">
+              Fill in the metadata, upload cover artwork, and organize audio episodes for OTT listeners
+            </p>
+          </div>
         </div>
       </div>
 
       {/* ── Executive 4-Card Readiness KPI Strip ── */}
       <div className="audio-readiness-grid">
         {/* Basic Details */}
-        <div className="readiness-card">
+        <div className="readiness-card accent-gold">
           <div className="readiness-info">
             <span className="readiness-label">Story Details</span>
             <div className="readiness-value">
@@ -421,7 +418,7 @@ export default function AddAudioStory() {
         </div>
 
         {/* Categories */}
-        <div className="readiness-card">
+        <div className="readiness-card accent-blue">
           <div className="readiness-info">
             <span className="readiness-label">Categories</span>
             <div className="readiness-value">
@@ -440,7 +437,7 @@ export default function AddAudioStory() {
         </div>
 
         {/* Visual Artwork */}
-        <div className="readiness-card">
+        <div className="readiness-card accent-pink">
           <div className="readiness-info">
             <span className="readiness-label">Visual Artwork</span>
             <div className="readiness-value">
@@ -463,7 +460,7 @@ export default function AddAudioStory() {
         </div>
 
         {/* Episodes */}
-        <div className="readiness-card">
+        <div className="readiness-card accent-emerald">
           <div className="readiness-info">
             <span className="readiness-label">Episodes</span>
             <div className="readiness-value">
@@ -1155,13 +1152,13 @@ export default function AddAudioStory() {
             <div className="audio-card" style={{ padding: "18px 22px" }}>
               <button
                 type="submit"
-                className="btn btn-primary"
+                className="btn btn-primary audio-publish-cta"
                 disabled={loading}
                 style={{
                   width: "100%",
-                  height: "44px",
-                  fontSize: "0.9rem",
-                  fontWeight: 700,
+                  height: "46px",
+                  borderRadius: "12px",
+                  fontSize: "0.92rem",
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "center",

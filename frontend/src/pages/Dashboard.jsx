@@ -222,25 +222,27 @@ export default function Dashboard() {
   const totalUsersCount = Array.isArray(users) ? users.length : (registrationStats.totalRegistration || 0);
 
   return (
-    <div className="page-section">
-      {/* ── Header ── */}
-      <div className="pg-header">
-        <div>
-          <h1 className="pg-title">
-            <LayoutDashboard size={22} className="pg-title-icon" />
-            Dashboard Overview
-          </h1>
-          <p className="pg-sub">Real-time metrics, user growth, and revenue statistics</p>
+    <div className="page-section dash-page">
+      {/* ── Hero Header Banner ── */}
+      <div className="pg-header dash-hero-banner">
+        <div className="dash-hero-left">
+          <div className="dash-hero-icon">
+            <LayoutDashboard size={22} />
+          </div>
+          <div>
+            <h1 className="pg-title">Dashboard Overview</h1>
+            <p className="pg-sub">Real-time metrics, user growth, and revenue statistics</p>
+          </div>
         </div>
-        <button className="btn btn-ghost" onClick={fetchData} disabled={loading}>
+        <button className="btn btn-ghost dash-refresh-btn" onClick={fetchData} disabled={loading}>
           <RefreshCw size={14} className={loading ? "spin-icon" : ""} />
           <span>{loading ? "Syncing..." : "Refresh"}</span>
         </button>
       </div>
 
       {/* ── Section 1: Executive KPI Grid (4 Columns Symmetrical) ── */}
-      <div className="kpi-grid">
-        <div className="kpi-card">
+      <div className="kpi-grid dash-kpi-grid">
+        <div className="kpi-card accent-gold">
           <div className="kpi-header">
             <span className="kpi-label">Total Users</span>
             <div className="kpi-icon-badge icon-amber">
@@ -254,7 +256,7 @@ export default function Dashboard() {
           </div>
         </div>
 
-        <div className="kpi-card">
+        <div className="kpi-card accent-emerald">
           <div className="kpi-header">
             <span className="kpi-label">Subscribed Users</span>
             <div className="kpi-icon-badge icon-emerald">
@@ -267,7 +269,7 @@ export default function Dashboard() {
           </div>
         </div>
 
-        <div className="kpi-card">
+        <div className="kpi-card accent-blue">
           <div className="kpi-header">
             <span className="kpi-label">Content Library</span>
             <div className="kpi-icon-badge icon-blue">
@@ -280,7 +282,7 @@ export default function Dashboard() {
           </div>
         </div>
 
-        <div className="kpi-card">
+        <div className="kpi-card accent-pink">
           <div className="kpi-header">
             <span className="kpi-label">Total Revenue</span>
             <div className="kpi-icon-badge icon-pink">
@@ -339,7 +341,7 @@ export default function Dashboard() {
         </div>
 
         {/* Financial Income Breakdown */}
-        <div className="content-box">
+        <div className="content-box accent-emerald">
           <div className="box-header">
             <CreditCard size={16} className="box-icon text-emerald" />
             <h3>Revenue Breakdown</h3>
@@ -389,7 +391,7 @@ export default function Dashboard() {
               <TrendingUp size={16} className="box-icon text-gold" />
               <h3>User Growth Trend</h3>
             </div>
-            <div className="timeframe-toggle-group">
+            <div className="segmented-switch dash-timeframe-switch">
               {[
                 { key: "weekly", label: "Weekly" },
                 { key: "monthly", label: "Monthly" },
@@ -398,17 +400,17 @@ export default function Dashboard() {
                 <button
                   key={item.key}
                   type="button"
-                  className={`timeframe-btn ${timeframe === item.key ? "active" : ""}`}
+                  className={`segmented-switch-btn ${timeframe === item.key ? "active" : ""}`}
                   onClick={() => handleTimeframeChange(item.key)}
                 >
                   {timeframe === item.key && (
                     <motion.div
                       layoutId="activeTimeframePill"
-                      className="timeframe-pill-active-bg"
+                      className="segmented-switch-active-bg"
                       transition={{ type: "spring", stiffness: 450, damping: 32 }}
                     />
                   )}
-                  <span className="timeframe-btn-text">{item.label}</span>
+                  <span className="segmented-switch-btn-text">{item.label}</span>
                 </button>
               ))}
             </div>
@@ -416,6 +418,12 @@ export default function Dashboard() {
           <div className="chart-container">
             <ResponsiveContainer width="100%" height={220}>
               <AreaChart data={GROWTH} margin={{ top: 10, right: 10, left: -24, bottom: 0 }}>
+                <defs>
+                  <linearGradient id="dashGrowthGrad" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="5%" stopColor="#FFD11A" stopOpacity={0.35} />
+                    <stop offset="95%" stopColor="#FFD11A" stopOpacity={0} />
+                  </linearGradient>
+                </defs>
                 <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" vertical={false} />
                 <XAxis
                   dataKey="day"
@@ -437,11 +445,10 @@ export default function Dashboard() {
                 <Area
                   type="monotone"
                   dataKey="users"
-                  stroke="#FF5E1E"
-                  strokeWidth={2.4}
-                  fill="#FF5E1E"
-                  fillOpacity={0.16}
-                  activeDot={{ r: 5, fill: "#FF5E1E", stroke: "var(--bg2)", strokeWidth: 2 }}
+                  stroke="#FFD11A"
+                  strokeWidth={2.5}
+                  fill="url(#dashGrowthGrad)"
+                  activeDot={{ r: 5, fill: "#FFD11A", stroke: "var(--bg2)", strokeWidth: 2 }}
                 />
               </AreaChart>
             </ResponsiveContainer>
@@ -449,7 +456,7 @@ export default function Dashboard() {
         </div>
 
         {/* Pie Chart - Content Split */}
-        <div className="content-box">
+        <div className="content-box accent-blue">
           <div className="box-header">
             <PieChartIcon size={16} className="box-icon text-emerald" />
             <h3>Content Split</h3>
@@ -489,54 +496,97 @@ export default function Dashboard() {
         ) : !Array.isArray(users) || users.length === 0 ? (
           <div className="tbl-placeholder">No user signups found</div>
         ) : (
-          <div className="tbl-wrap">
-            <table className="tbl">
-              <thead>
-                <tr>
-                  <th style={{ width: "50px" }}>#</th>
-                  <th>User</th>
-                  <th>Email</th>
-                  <th>Joined Date</th>
-                  <th style={{ textAlign: "right" }}>Status</th>
-                </tr>
-              </thead>
-              <tbody>
-                {users.slice(0, 5).map((u, i) => (
-                  <tr key={u._id || i}>
-                    <td className="text-muted">{i + 1}</td>
-                    <td>
-                      <div className="user-cell">
-                        <div className="u-avatar">
-                          <img
-                            src={
-                              u.profileImage || u.profilePic || u.avatar || u.photo
-                                ? (u.profileImage || u.profilePic || u.avatar || u.photo).startsWith("http")
-                                  ? (u.profileImage || u.profilePic || u.avatar || u.photo)
-                                  : `https://golidoli.com/${u.profileImage || u.profilePic || u.avatar || u.photo}`
-                                : getInitialsAvatar(u.name || u.email || "User")
-                            }
-                            alt={u.name || "User"}
-                            onError={(e) => {
-                              e.target.onerror = null;
-                              e.target.src = getInitialsAvatar(u.name || u.email || "User");
-                            }}
-                          />
-                        </div>
-                        <span className="u-name">{u.name || "User"}</span>
-                      </div>
-                    </td>
-                    <td className="text-soft">{u.email}</td>
-                    <td className="text-muted">{u.createdAt ? new Date(u.createdAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) : "N/A"}</td>
-                    <td style={{ textAlign: "right" }}>
-                      <span className={`badge ${u.isBlocked ? "badge-blocked" : "badge-active"}`}>
-                        {u.isBlocked ? "Blocked" : "Active"}
-                      </span>
-                    </td>
+          <>
+            <div className="tbl-wrap dash-recent-table">
+              <table className="tbl">
+                <thead>
+                  <tr>
+                    <th style={{ width: "50px" }}>#</th>
+                    <th>User</th>
+                    <th>Email</th>
+                    <th>Joined Date</th>
+                    <th style={{ textAlign: "right" }}>Status</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody>
+                  {users.slice(0, 5).map((u, i) => (
+                    <tr key={u._id || i}>
+                      <td className="text-muted">{i + 1}</td>
+                      <td>
+                        <div className="user-cell">
+                          <div className="u-avatar">
+                            <img
+                              src={
+                                u.profileImage || u.profilePic || u.avatar || u.photo
+                                  ? (u.profileImage || u.profilePic || u.avatar || u.photo).startsWith("http")
+                                    ? (u.profileImage || u.profilePic || u.avatar || u.photo)
+                                    : `https://golidoli.com/${u.profileImage || u.profilePic || u.avatar || u.photo}`
+                                  : getInitialsAvatar(u.name || u.email || "User")
+                              }
+                              alt={u.name || "User"}
+                              onError={(e) => {
+                                e.target.onerror = null;
+                                e.target.src = getInitialsAvatar(u.name || u.email || "User");
+                              }}
+                            />
+                          </div>
+                          <span className="u-name">{u.name || "User"}</span>
+                        </div>
+                      </td>
+                      <td className="text-soft">{u.email}</td>
+                      <td className="text-muted">{u.createdAt ? new Date(u.createdAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) : "N/A"}</td>
+                      <td style={{ textAlign: "right" }}>
+                        <span className={`badge ${u.isBlocked ? "badge-blocked" : "badge-active"}`}>
+                          {u.isBlocked ? "Blocked" : "Active"}
+                        </span>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            <div className="dash-recent-mobile">
+              {users.slice(0, 5).map((u, i) => (
+                <div key={u._id || i} className="dash-recent-mobile-card">
+                  <div className="dash-recent-mobile-top">
+                    <div className="user-cell" style={{ minWidth: 0, flex: 1 }}>
+                      <div className="u-avatar">
+                        <img
+                          src={
+                            u.profileImage || u.profilePic || u.avatar || u.photo
+                              ? (u.profileImage || u.profilePic || u.avatar || u.photo).startsWith("http")
+                                ? (u.profileImage || u.profilePic || u.avatar || u.photo)
+                                : `https://golidoli.com/${u.profileImage || u.profilePic || u.avatar || u.photo}`
+                              : getInitialsAvatar(u.name || u.email || "User")
+                          }
+                          alt={u.name || "User"}
+                          onError={(e) => {
+                            e.target.onerror = null;
+                            e.target.src = getInitialsAvatar(u.name || u.email || "User");
+                          }}
+                        />
+                      </div>
+                      <span className="u-name" style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                        {u.name || "User"}
+                      </span>
+                    </div>
+                    <span className={`badge ${u.isBlocked ? "badge-blocked" : "badge-active"}`}>
+                      {u.isBlocked ? "Blocked" : "Active"}
+                    </span>
+                  </div>
+                  <div className="dash-recent-mobile-foot">
+                    <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                      {u.email || "No email"}
+                    </span>
+                    <span style={{ flexShrink: 0 }}>
+                      {u.createdAt ? new Date(u.createdAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) : "N/A"}
+                    </span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </>
         )}
       </div>
     </div>

@@ -361,31 +361,42 @@ export default function SubscriptionPage() {
 
   return (
     <div className="page-section sub-page">
-      {/* Page Header */}
-      <div className="pg-header">
-        <div>
-          <h1 className="pg-title">
-            <CreditCard className="pg-title-icon" size={20} />
-            Subscription Management
-          </h1>
-          <p className="pg-sub">Monitor platform revenue streams, subscriber validity, and access plans</p>
+      {/* Page Hero Banner */}
+      <div className="pg-header sub-hero-banner">
+        <div className="sub-hero-left">
+          <div className="pg-title-icon sub-hero-icon">
+            <CreditCard size={24} />
+          </div>
+          <div>
+            <h1 className="pg-title" style={{ margin: 0 }}>
+              Subscription Management
+            </h1>
+            <p className="pg-sub" style={{ marginTop: 4 }}>
+              Monitor platform revenue streams, subscriber validity, and active access plans
+            </p>
+          </div>
         </div>
 
-        <button 
-          className="btn btn-ghost sub-refresh-btn" 
-          onClick={fetchData} 
-          disabled={loading}
-          title="Refresh Subscriptions List"
-          style={{ padding: "6px 12px", fontSize: "0.78rem", height: "auto" }}
-        >
-          <RefreshCw size={14} className={loading ? "spin-icon" : ""} /> Refresh
-        </button>
+        <div className="sub-hero-actions">
+          <span className="sub-live-chip">
+            <span className="sub-live-dot" />
+            {calculatedStats.active.toLocaleString()} Active Now
+          </span>
+          <button
+            className="btn btn-ghost sub-refresh-btn"
+            onClick={fetchData}
+            disabled={loading}
+            title="Refresh Subscriptions List"
+          >
+            <RefreshCw size={14} className={loading ? "spin-icon" : ""} /> Refresh
+          </button>
+        </div>
       </div>
 
       {/* Symmetrical 4-Card Executive KPI Grid */}
-      <div className="kpi-grid">
+      <div className="kpi-grid sub-kpi-grid">
         {/* Total Revenue */}
-        <div className="kpi-card">
+        <div className="kpi-card accent-gold">
           <div className="kpi-header">
             <span className="kpi-label">Total Revenue</span>
             <div className="kpi-icon-badge icon-amber">
@@ -399,7 +410,7 @@ export default function SubscriptionPage() {
         </div>
 
         {/* Today's Revenue */}
-        <div className="kpi-card">
+        <div className="kpi-card accent-emerald">
           <div className="kpi-header">
             <span className="kpi-label">Today's Revenue</span>
             <div className="kpi-icon-badge icon-emerald">
@@ -415,7 +426,7 @@ export default function SubscriptionPage() {
         </div>
 
         {/* Active Subscribers */}
-        <div className="kpi-card">
+        <div className="kpi-card accent-blue">
           <div className="kpi-header">
             <span className="kpi-label">Active Subscribers</span>
             <div className="kpi-icon-badge icon-blue">
@@ -431,7 +442,7 @@ export default function SubscriptionPage() {
         </div>
 
         {/* Expired / Cancelled */}
-        <div className="kpi-card">
+        <div className="kpi-card accent-rose">
           <div className="kpi-header">
             <span className="kpi-label">Expired / Cancelled</span>
             <div className="kpi-icon-badge icon-pink">
@@ -448,14 +459,14 @@ export default function SubscriptionPage() {
       </div>
 
       {/* Main Content Box & Toolbar */}
-      <div className="content-box">
+      <div className="content-box sub-content-card">
         {/* Toolbar Row */}
-        <div className="search-row sub-toolbar" style={{ justifyContent: "space-between", flexWrap: "wrap", gap: 12, marginBottom: 4 }}>
+        <div className="search-row sub-toolbar">
           {/* Left Toolbar Items: Search, Status Segmented Switch, Date Filter */}
           <div className="sub-filters-group">
             {/* Search Input */}
-            <div className="search-field sub-search-field" style={{ padding: "7px 12px" }}>
-              <Search size={15} style={{ color: "var(--text-muted)" }} />
+            <div className="search-field sub-search-field">
+              <Search size={15} style={{ color: "var(--text-muted)", flexShrink: 0 }} />
               <input 
                 placeholder="Search subscriber, email, phone, plan or ID..." 
                 value={searchQuery}
@@ -465,7 +476,7 @@ export default function SubscriptionPage() {
             </div>
 
             {/* Status Segmented Toggle Switch */}
-            <div className="segmented-switch">
+            <div className="segmented-switch sub-status-switch">
               {[
                 { value: "all", label: "All" },
                 { value: "active", label: "Active" },
@@ -513,21 +524,21 @@ export default function SubscriptionPage() {
               </span>
             )}
             <button
+              type="button"
               onClick={handleExportExcel}
-              className="btn btn-ghost"
-              style={{ fontSize: "0.78rem", padding: "5px 12px", height: "auto" }}
+              className="sub-export-pill excel"
               title={selectedSubIds.size > 0 ? "Export selected subscriptions to Excel" : "Export current page subscriptions to Excel"}
             >
-              <FileSpreadsheet size={15} style={{ color: "#10b981" }} />
+              <FileSpreadsheet size={15} />
               {selectedSubIds.size > 0 ? "Export Selected" : "Export Excel"}
             </button>
             <button
+              type="button"
               onClick={handleExportPDF}
-              className="btn btn-ghost"
-              style={{ fontSize: "0.78rem", padding: "5px 12px", height: "auto" }}
+              className="sub-export-pill pdf"
               title={selectedSubIds.size > 0 ? "Export selected subscriptions to PDF" : "Export current page subscriptions to PDF"}
             >
-              <FileText size={15} style={{ color: "#FF0F8A" }} />
+              <FileText size={15} />
               Export PDF
             </button>
           </div>
@@ -541,7 +552,7 @@ export default function SubscriptionPage() {
           </div>
         ) : (
           <>
-            <div className="tbl-wrap">
+            <div className="tbl-wrap sub-desktop-table">
               <table className="tbl">
                 <thead>
                   <tr>
@@ -763,6 +774,172 @@ export default function SubscriptionPage() {
                   )}
                 </tbody>
               </table>
+            </div>
+
+            {/* Mobile Card List View */}
+            <div className="sub-mobile-list">
+              {paginatedSubs.length === 0 ? (
+                <div className="empty-state" style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", textAlign: "center", padding: "36px 14px" }}>
+                  <CreditCard size={32} style={{ color: "var(--text-muted)", opacity: 0.5, marginBottom: 10 }} />
+                  <p style={{ fontSize: "0.88rem", fontWeight: 600, color: "var(--text)", margin: 0 }}>No subscription records found</p>
+                  <p style={{ fontSize: "0.78rem", color: "var(--text-muted)", marginTop: 4, marginBottom: 0 }}>
+                    {searchQuery ? "Try refining your search query or filter criteria" : "Active and historical subscriptions will appear here"}
+                  </p>
+                </div>
+              ) : (
+                <>
+                  <div className="sub-mobile-select-bar">
+                    <label className="sub-mobile-select-label">
+                      <input
+                        type="checkbox"
+                        className="sub-mobile-checkbox"
+                        checked={isAllSelected}
+                        onChange={handleToggleSelectAll}
+                      />
+                      <span>Select All ({paginatedSubs.length})</span>
+                    </label>
+                    {selectedSubIds.size > 0 && (
+                      <span>
+                        <strong style={{ color: "var(--primary)" }}>{selectedSubIds.size}</strong> selected
+                      </span>
+                    )}
+                  </div>
+
+                  {paginatedSubs.map((sub, i) => {
+                    const itemIndex = (currentPage - 1) * ITEMS_PER_PAGE + i + 1;
+                    const avatarSrc = sub.user?.profileImage || sub.user?.profilePic || sub.user?.avatar;
+                    const fallbackAvatar = getInitialsAvatar(sub.user?.name || sub.user?.email || "Subscriber");
+                    const now = new Date();
+                    const endDate = sub.endDate ? new Date(sub.endDate) : null;
+                    const isPending = sub.status === "pending";
+                    const isFailed = sub.status === "failed";
+                    const isActive = (sub.status === "active" || sub.status === "success") && endDate && endDate > now;
+                    const isCancelled = sub.status === "cancelled";
+                    const daysRemaining = endDate ? Math.ceil((endDate - now) / (1000 * 60 * 60 * 24)) : 0;
+
+                    return (
+                      <div key={sub._id} className="sub-mobile-card">
+                        <div className="sub-mobile-card-top">
+                          <div className="sub-mobile-user-wrap">
+                            <input
+                              type="checkbox"
+                              className="sub-mobile-checkbox"
+                              checked={selectedSubIds.has(sub._id)}
+                              onChange={() => handleToggleSelect(sub._id)}
+                            />
+                            <div className="u-avatar">
+                              <img
+                                src={avatarSrc ? getImageUrl(avatarSrc) : fallbackAvatar}
+                                alt={sub.user?.name || "Subscriber"}
+                                onError={(e) => {
+                                  e.target.onerror = null;
+                                  e.target.src = fallbackAvatar;
+                                }}
+                              />
+                            </div>
+                            <div className="sub-mobile-user-meta">
+                              <h4 className="sub-mobile-name">{sub.user?.name || "Unnamed Subscriber"}</h4>
+                              <div className="sub-mobile-contact">
+                                {sub.user?.email || sub.user?.phone || "No contact info"}
+                              </div>
+                            </div>
+                          </div>
+
+                          <span
+                            className={`badge ${
+                              isPending
+                                ? "badge-pending"
+                                : isFailed
+                                ? "badge-failed"
+                                : isActive
+                                ? "badge-active"
+                                : isCancelled
+                                ? "badge-cancelled"
+                                : "badge-expired"
+                            }`}
+                            style={{ flexShrink: 0 }}
+                          >
+                            {isPending
+                              ? "Pending"
+                              : isFailed
+                              ? "Failed"
+                              : isActive
+                              ? "Active"
+                              : isCancelled
+                              ? "Cancelled"
+                              : "Expired"}
+                          </span>
+                        </div>
+
+                        <div className="sub-mobile-meta-row">
+                          <span className="sub-plan-badge">
+                            {sub.plan?.name || sub.plan || "Custom"}
+                          </span>
+                          <span className="sub-amount-cell">
+                            ₹{(sub.amount || 0).toLocaleString("en-IN")}
+                          </span>
+                          {isActive && (
+                            <span className={`sub-days-tag ${daysRemaining <= 5 ? "active-soon" : "active-good"}`} style={{ marginTop: 0, marginLeft: "auto" }}>
+                              {daysRemaining} {daysRemaining === 1 ? "day" : "days"} left
+                            </span>
+                          )}
+                        </div>
+
+                        <div className="sub-mobile-validity">
+                          <span>
+                            {isPending
+                              ? "Awaiting Payment"
+                              : isFailed
+                              ? "Payment Incomplete"
+                              : `Valid till: ${endDate ? endDate.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) : "—"}`}
+                          </span>
+                          {(sub.paymentId || sub.subscriptionId) && (
+                            <button
+                              type="button"
+                              className="sub-copy-chip"
+                              onClick={() => handleCopy(sub.paymentId || sub.subscriptionId, sub._id)}
+                              title="Copy Reference ID"
+                            >
+                              <span className="sub-copy-text">{sub.paymentId || sub.subscriptionId}</span>
+                              {copiedKey === sub._id ? <CheckCheck size={12} style={{ color: "var(--green)" }} /> : <Copy size={11} />}
+                            </button>
+                          )}
+                        </div>
+
+                        <div className="sub-mobile-card-foot">
+                          <span className="sub-date-meta">#{itemIndex}</span>
+                          <div className="sub-actions-wrap" style={{ width: "auto", margin: 0 }}>
+                            <button
+                              className="icon-btn view"
+                              onClick={() => setViewSub(sub)}
+                              title="View Subscription Details"
+                            >
+                              <Eye size={15} />
+                            </button>
+                            {isActive ? (
+                              <button
+                                className="icon-btn del"
+                                onClick={() => handleCancelSubscription(sub)}
+                                title="Cancel Subscription"
+                              >
+                                <Ban size={15} />
+                              </button>
+                            ) : (
+                              <button
+                                className="icon-btn del"
+                                onClick={() => handleDeleteSubscription(sub)}
+                                title="Delete Subscription Record"
+                              >
+                                <Trash2 size={15} />
+                              </button>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </>
+              )}
             </div>
 
             {/* Pagination Bar */}

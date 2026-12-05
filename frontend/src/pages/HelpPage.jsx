@@ -1,4 +1,5 @@
 import { useEffect, useState, useCallback } from "react";
+import { motion } from "framer-motion";
 import {
   HelpCircle,
   Eye,
@@ -231,14 +232,18 @@ export default function HelpPage() {
 
       {/* ── Page Header Banner ── */}
       <div className="pg-header help-header-banner">
-        <div>
-          <h1 className="pg-title">
-            <span className="pg-title-icon help-title-icon">
-              <HelpCircle size={22} />
-            </span>
-            Help Center & Support Hub
-          </h1>
-          <p className="pg-sub">Manage platform FAQs, help documentation, and customer support channels</p>
+        <div className="help-hero-left">
+          <span className="pg-title-icon help-title-icon">
+            <HelpCircle size={24} />
+          </span>
+          <div>
+            <h1 className="pg-title" style={{ margin: 0 }}>
+              Help Center & Support Hub
+            </h1>
+            <p className="pg-sub" style={{ marginTop: 4 }}>
+              Manage platform FAQs, help documentation, and customer support channels
+            </p>
+          </div>
         </div>
 
         <div className="help-stats-row">
@@ -261,17 +266,25 @@ export default function HelpPage() {
 
       {/* ── Support Contact Channels Banner ── */}
       <div className="help-channels-section">
-        <h2 className="help-section-title">
-          <Headphones size={18} className="text-gold" /> Customer Support Channels
-        </h2>
+        <div className="help-section-header">
+          <div className="help-section-badge">
+            <Headphones size={18} />
+          </div>
+          <div>
+            <h2 className="help-section-title">Customer Support Channels</h2>
+            <p className="help-section-sub">Direct support touchpoints visible in mobile app and web help sections</p>
+          </div>
+        </div>
 
         <div className="help-channels-grid">
           {/* Phone Channel Card */}
-          <div className="help-channel-card">
+          <div className="help-channel-card whatsapp">
             <div>
               <div className="help-channel-head">
                 <span className="help-channel-lbl">
-                  <Phone size={14} style={{ color: "#25D366" }} />
+                  <span className="help-channel-icon-pill whatsapp">
+                    <Phone size={13} />
+                  </span>
                   WhatsApp Number
                   <span className="help-whatsapp-badge">WhatsApp Only</span>
                 </span>
@@ -298,7 +311,7 @@ export default function HelpPage() {
               </div>
             </div>
 
-            <div className="legal-card-actions">
+            <div className="help-channel-actions">
               {phoneSupport ? (
                 <>
                   <button
@@ -337,11 +350,14 @@ export default function HelpPage() {
           </div>
 
           {/* Email Channel Card */}
-          <div className="help-channel-card">
+          <div className="help-channel-card email">
             <div>
               <div className="help-channel-head">
                 <span className="help-channel-lbl">
-                  <Mail size={14} style={{ color: "var(--blue)" }} /> Support Email Address
+                  <span className="help-channel-icon-pill email">
+                    <Mail size={13} />
+                  </span>
+                  Support Email Address
                 </span>
 
                 {emailSupport && (
@@ -366,7 +382,7 @@ export default function HelpPage() {
               </div>
             </div>
 
-            <div className="legal-card-actions">
+            <div className="help-channel-actions">
               {emailSupport ? (
                 <>
                   <button
@@ -428,17 +444,29 @@ export default function HelpPage() {
           )}
         </div>
 
-        <div className="help-filter-pills">
-          {["ALL", ...Object.keys(FAQ_CATEGORIES)].map((cat) => (
-            <button
-              key={cat}
-              type="button"
-              className={`help-filter-pill ${categoryFilter === cat ? "active" : ""}`}
-              onClick={() => setCategoryFilter(cat)}
-            >
-              {cat === "ALL" ? "All Articles" : FAQ_CATEGORIES[cat]}
-            </button>
-          ))}
+        <div className="segmented-switch help-category-switch">
+          {["ALL", ...Object.keys(FAQ_CATEGORIES)].map((cat) => {
+            const isActive = categoryFilter === cat;
+            return (
+              <button
+                key={cat}
+                type="button"
+                className={`segmented-switch-btn ${isActive ? "active" : ""}`}
+                onClick={() => setCategoryFilter(cat)}
+              >
+                {isActive && (
+                  <motion.div
+                    layoutId="activeHelpCategoryPill"
+                    className="segmented-switch-active-bg"
+                    transition={{ type: "spring", stiffness: 450, damping: 32 }}
+                  />
+                )}
+                <span className="segmented-switch-btn-text">
+                  {cat === "ALL" ? "All Articles" : FAQ_CATEGORIES[cat]}
+                </span>
+              </button>
+            );
+          })}
         </div>
 
         <button
@@ -481,7 +509,12 @@ export default function HelpPage() {
               <div key={item._id} className="help-card" style={{ opacity: isLive ? 1 : 0.8 }}>
                 <div>
                   <div className="help-card-header">
-                    <h3 className="help-card-title">{item.question}</h3>
+                    <div className="help-card-title-row">
+                      <span className="help-q-badge">
+                        <MessageSquare size={14} />
+                      </span>
+                      <h3 className="help-card-title">{item.question}</h3>
+                    </div>
                     <span className={`legal-pub-badge ${isLive ? "published" : "draft"}`}>
                       <span className="legal-badge-dot" />
                       {isLive ? "Published" : "Draft"}
@@ -622,21 +655,11 @@ export default function HelpPage() {
 
               {/* Publish Switch */}
               {mode !== "view" && (
-                <div
-                  style={{
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "space-between",
-                    padding: "12px 16px",
-                    background: "var(--bg3)",
-                    borderRadius: "8px",
-                    border: "1px solid var(--border)"
-                  }}
-                >
+                <div className="help-publish-switch-row">
                   <span style={{ fontSize: "0.86rem", fontWeight: 600, color: "var(--text)" }}>
                     Publish Article (Visible to users immediately)
                   </span>
-                  <label className="switch-container switch-sm">
+                  <label className="switch-container switch-sm" style={{ flexShrink: 0 }}>
                     <input
                       type="checkbox"
                       className="switch-input"

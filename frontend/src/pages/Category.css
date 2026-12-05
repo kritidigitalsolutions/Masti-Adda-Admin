@@ -1,7 +1,288 @@
 /* =========================================================
-   Category Page UI Styles (Minimal, Clean & Professional)
-   Matches Dashboard & UsersPage Design System
-========================================================= */
+   Category Page UI Styles — Executive OTT Admin UI
+   Matches Masti Adda OTT Design System (Dark & Light + Mobile)
+   ========================================================= */
+
+.cat-page {
+  width: 100%;
+  max-width: 1360px;
+  margin: 0 auto;
+  min-width: 0;
+  padding-bottom: 28px;
+  animation: catPageIn 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes catPageIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* ── Hero Header Banner ── */
+.cat-hero-banner {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16px;
+  padding: 22px 26px;
+  border-radius: 18px;
+  background:
+    radial-gradient(circle at top right, rgba(255, 209, 26, 0.14), transparent 55%),
+    var(--bg2);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow, 0 8px 28px rgba(0, 0, 0, 0.2));
+}
+
+body.light .cat-hero-banner {
+  background:
+    radial-gradient(circle at top right, rgba(255, 209, 26, 0.18), transparent 55%),
+    #ffffff;
+  border-color: #e2e8f0;
+  box-shadow: 0 4px 20px rgba(15, 23, 42, 0.05);
+}
+
+.cat-hero-left {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-width: 0;
+}
+
+.cat-hero-icon {
+  width: 50px;
+  height: 50px;
+  border-radius: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  background: linear-gradient(135deg, rgba(255, 209, 26, 0.22) 0%, rgba(255, 106, 0, 0.14) 100%);
+  color: var(--primary, #FFD11A);
+  border: 1px solid rgba(255, 209, 26, 0.35);
+  box-shadow: 0 6px 18px rgba(255, 209, 26, 0.16);
+}
+
+body.light .cat-hero-icon {
+  color: #b45309;
+  border-color: rgba(217, 119, 6, 0.3);
+}
+
+.cat-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.cat-refresh-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 9px 16px !important;
+  border-radius: 9999px !important;
+  font-size: 0.8rem !important;
+  font-weight: 700 !important;
+  height: auto !important;
+}
+
+.cat-create-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 9px 18px !important;
+  border-radius: 9999px !important;
+  font-size: 0.82rem !important;
+  font-weight: 800 !important;
+  height: auto !important;
+  background: linear-gradient(135deg, #FFD11A 0%, #FFB300 100%) !important;
+  color: #0b0f19 !important;
+  border: none !important;
+  box-shadow: 0 6px 18px rgba(255, 209, 26, 0.28) !important;
+  transition: transform 0.18s ease, box-shadow 0.18s ease !important;
+}
+
+.cat-create-btn:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 8px 22px rgba(255, 209, 26, 0.38) !important;
+}
+
+/* ── Accent-Topped KPI Cards ── */
+.cat-kpi-grid .kpi-card {
+  position: relative;
+  overflow: hidden;
+  border-radius: 16px;
+  padding: 18px 20px;
+  transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.cat-kpi-grid .kpi-card::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  opacity: 0.88;
+}
+
+.cat-kpi-grid .kpi-card.accent-indigo::before {
+  background: linear-gradient(90deg, #6366f1 0%, #38bdf8 100%);
+}
+
+.cat-kpi-grid .kpi-card.accent-emerald::before {
+  background: linear-gradient(90deg, #10b981 0%, #34d399 100%);
+}
+
+.cat-kpi-grid .kpi-card.accent-rose::before {
+  background: linear-gradient(90deg, #f43f5e 0%, #fb7185 100%);
+}
+
+.cat-kpi-grid .kpi-card:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow);
+}
+
+/* ── Main Content Card & Toolbar ── */
+.cat-content-card {
+  position: relative;
+  overflow: hidden;
+  border-radius: 18px !important;
+  padding: 22px 24px !important;
+}
+
+.cat-content-card::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: linear-gradient(90deg, #6366f1 0%, #FFD11A 100%);
+  opacity: 0.85;
+}
+
+.cat-toolbar {
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.02);
+  border: 1px solid var(--border);
+  margin-bottom: 18px !important;
+}
+
+body.light .cat-toolbar {
+  background: #f8fafc;
+  border-color: #e2e8f0;
+}
+
+.cat-toolbar-left {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  flex: 1;
+  min-width: 240px;
+  flex-wrap: wrap;
+}
+
+.cat-page .tbl-wrap {
+  border-radius: 12px;
+  border: 1px solid var(--border);
+}
+
+.cat-page .tbl-categories tbody tr {
+  transition: background-color 0.15s ease;
+}
+
+.cat-page .tbl-categories tbody tr:hover {
+  background: rgba(255, 255, 255, 0.025);
+}
+
+body.light .cat-page .tbl-categories tbody tr:hover {
+  background: #f8fafc;
+}
+
+.cat-page .modal-box {
+  position: relative;
+  border-radius: 18px !important;
+  overflow: hidden;
+}
+
+.cat-page .modal-box::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: linear-gradient(90deg, #FFD11A 0%, #FF6A00 100%);
+  z-index: 5;
+}
+
+.cat-page .modal-box .btn-primary {
+  background: linear-gradient(135deg, #FFD11A 0%, #FFB300 100%) !important;
+  color: #0b0f19 !important;
+  font-weight: 800 !important;
+  border: none !important;
+  border-radius: 10px !important;
+  box-shadow: 0 4px 14px rgba(255, 209, 26, 0.28) !important;
+}
+
+/* ── Desktop vs Mobile List ── */
+.cat-desktop-table {
+  display: block;
+}
+
+.cat-mobile-list {
+  display: none;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.cat-mobile-card {
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+body.light .cat-mobile-card {
+  background: #f8fafc;
+  border-color: #e2e8f0;
+}
+
+.cat-mobile-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.cat-mobile-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.cat-mobile-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+}
 
 /* Table Styles - Fluid & Consistent with UsersPage Design */
 .tbl-categories {
@@ -148,4 +429,87 @@ body.light .cat-curation-panel {
   gap: 10px;
   padding: 16px 24px;
   border-top: 1px solid var(--border);
+}
+
+/* ── Mobile & Tablet Responsive ── */
+@media (max-width: 768px) {
+  .cat-hero-banner {
+    padding: 16px;
+    border-radius: 14px;
+  }
+
+  .cat-hero-icon {
+    width: 42px;
+    height: 42px;
+    border-radius: 12px;
+  }
+
+  .cat-content-card {
+    padding: 16px !important;
+  }
+
+  .cat-toolbar {
+    padding: 12px;
+    flex-direction: column;
+    align-items: stretch !important;
+  }
+
+  .cat-toolbar-left {
+    min-width: 0;
+    width: 100%;
+  }
+
+  .cat-toolbar-left .search-field {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .cat-desktop-table {
+    display: none;
+  }
+
+  .cat-mobile-list {
+    display: flex;
+  }
+
+  .cat-curation-panel {
+    padding: 14px;
+    border-radius: 10px;
+  }
+
+  .cat-curation-header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+  }
+}
+
+@media (max-width: 540px) {
+  .cat-page .pg-title {
+    font-size: 1.32rem;
+  }
+
+  .cat-header-actions {
+    width: 100%;
+  }
+
+  .cat-header-actions .btn {
+    flex: 1;
+    justify-content: center;
+  }
+
+  .cat-content-card {
+    padding: 14px !important;
+    border-radius: 14px !important;
+  }
+
+  .cat-toolbar-left .segmented-switch {
+    width: 100%;
+    display: flex;
+  }
+
+  .cat-toolbar-left .segmented-switch-btn {
+    flex: 1 1 0;
+    justify-content: center;
+  }
 }

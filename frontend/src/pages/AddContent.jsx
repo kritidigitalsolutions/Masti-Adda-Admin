@@ -273,36 +273,24 @@ export default function AddContent() {
     <div className="add-content-page">
 
       {/* Header & Type Toggle */}
-      <div className="pg-header" style={{ alignItems: "center", marginBottom: 8 }}>
+      <div className="pg-header add-content-header">
         <div>
-          <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-            <div
-              style={{
-                width: 38,
-                height: 38,
-                borderRadius: 12,
-                background: "rgba(255, 209, 26, 0.15)",
-                color: "var(--primary)",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                border: "1px solid rgba(255, 209, 26, 0.3)",
-              }}
-            >
+          <div className="add-content-title-row">
+            <div className="add-content-title-icon">
               <Plus size={22} />
             </div>
             <div>
-              <h1 className="pg-title" style={{ fontSize: "1.5rem", margin: 0 }}>
+              <h1 className="pg-title add-content-title">
                 Publish Content Studio
               </h1>
-              <p className="pg-sub" style={{ margin: 0, fontSize: "0.86rem" }}>
+              <p className="pg-sub add-content-sub">
                 Multi-step publishing workflow for Movies, Web Series, and Microdramas with direct CDN integration
               </p>
             </div>
           </div>
         </div>
 
-        <div className="segmented-switch">
+        <div className="segmented-switch add-content-type-switch">
           {[
             { id: "movie", label: "Movies", icon: Film },
             { id: "series", label: "Web Series", icon: Tv },
@@ -377,7 +365,7 @@ export default function AddContent() {
       {/* Success Notification State */}
       {publishSuccess && (
         <div
-          className="form-card"
+          className="form-card publish-success-card"
           style={{
             borderColor: "rgba(16, 185, 129, 0.4)",
             background: "rgba(16, 185, 129, 0.06)",
@@ -509,21 +497,8 @@ export default function AddContent() {
 
           {/* Realtime Uploading Queue Card */}
           {loading && (
-            <div
-              className="upload-progress-card"
-              style={{
-                padding: "24px",
-                borderRadius: "16px",
-                background: "var(--bg2)",
-                backdropFilter: "blur(12px)",
-                border: "1px solid rgba(255, 209, 26, 0.3)",
-                display: "flex",
-                flexDirection: "column",
-                gap: "16px",
-                marginTop: "20px",
-              }}
-            >
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+            <div className="upload-progress-card">
+              <div className="upload-progress-top">
                 <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
                   <div
                     className="spinner"
@@ -572,7 +547,7 @@ export default function AddContent() {
                 />
               </div>
 
-              <div style={{ display: "flex", justifyContent: "space-between", fontSize: "13px", color: "var(--text-muted)" }}>
+              <div className="upload-progress-meta">
                 <span>Please keep this browser tab open until publishing completes.</span>
                 {uploadPhase === "main" && (
                   <span>
@@ -623,9 +598,9 @@ export default function AddContent() {
               ) : (
                 <button
                   type="submit"
-                  className="btn-lg"
+                  className="btn-lg btn-wizard-submit"
                   disabled={loading}
-                  style={{ height: "50px", display: "flex", alignItems: "center", justifyContent: "center", gap: 10, padding: "0 32px", borderRadius: "12px", background: "var(--primary)", color: "#0b0f19", fontWeight: 800, border: "none", cursor: loading ? "wait" : "pointer" }}
+                  style={{ cursor: loading ? "wait" : "pointer" }}
                 >
                   {loading ? (
                     <>

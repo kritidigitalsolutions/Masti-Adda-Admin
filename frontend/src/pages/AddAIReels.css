@@ -1,17 +1,69 @@
 /* =========================================================
-   AddAIReels.css — Minimal, Clean & Professional Studio UI
-   Matches Dashboard & User Management Full-Width Design
-   Uses 100% Screen Width • Zero Gradients • Dark & Light Mode
+   AddAIReels.css — Executive Vertical Reels Studio UI
+   Matches Masti Adda OTT Design System (Dark & Light + Mobile)
    ========================================================= */
 
-/* ---------- Page Layout (Full Width) ---------- */
+/* ---------- Page Layout ---------- */
 .add-reel-page {
   display: flex;
   flex-direction: column;
   gap: 20px;
   width: 100%;
-  animation: pageIn 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  max-width: 1360px;
+  margin: 0 auto;
+  min-width: 0;
+  animation: pageIn 0.32s cubic-bezier(0.16, 1, 0.3, 1);
   padding-bottom: 40px;
+}
+
+/* ---------- Executive Hero Header Banner ---------- */
+.reel-studio-hero {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 20px 24px;
+  border-radius: 18px;
+  background:
+    radial-gradient(circle at top right, rgba(255, 209, 26, 0.14), transparent 55%),
+    var(--bg2);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow, 0 8px 28px rgba(0, 0, 0, 0.2));
+}
+
+body.light .reel-studio-hero {
+  background:
+    radial-gradient(circle at top right, rgba(255, 209, 26, 0.18), transparent 55%),
+    #ffffff;
+  border-color: #e2e8f0;
+  box-shadow: 0 4px 20px rgba(15, 23, 42, 0.05);
+}
+
+.reel-studio-hero-main {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-width: 0;
+}
+
+.reel-studio-hero-icon {
+  width: 50px;
+  height: 50px;
+  border-radius: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  background: linear-gradient(135deg, rgba(255, 209, 26, 0.22) 0%, rgba(255, 106, 0, 0.14) 100%);
+  color: var(--primary, #FFD11A);
+  border: 1px solid rgba(255, 209, 26, 0.35);
+  box-shadow: 0 6px 18px rgba(255, 209, 26, 0.16);
+}
+
+body.light .reel-studio-hero-icon {
+  color: #b45309;
+  border-color: rgba(217, 119, 6, 0.3);
 }
 
 /* ---------- Header Navigation & Actions ---------- */
@@ -19,27 +71,36 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
   width: 100%;
-  margin-bottom: 2px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--border);
 }
 
 .reel-back-btn {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  background: transparent;
+  background: var(--bg3);
   border: 1px solid var(--border);
   color: var(--text-soft);
   padding: 7px 14px;
-  border-radius: var(--radius-xs, 6px);
-  font-size: 0.82rem;
-  font-weight: 500;
+  border-radius: 9999px;
+  font-size: 0.8rem;
+  font-weight: 600;
   cursor: pointer;
   transition: all 0.2s ease;
 }
 
+body.light .reel-back-btn {
+  background: #f8fafc;
+  border-color: #cbd5e1;
+  color: #334155;
+}
+
 .reel-back-btn:hover {
-  background: var(--bg3);
+  background: var(--bg);
   color: var(--text);
   border-color: var(--border2);
 }
@@ -48,6 +109,36 @@
   display: flex;
   align-items: center;
   gap: 10px;
+  flex-wrap: wrap;
+}
+
+.reel-cancel-pill {
+  padding: 8px 16px !important;
+  border-radius: 9999px !important;
+  font-size: 0.8rem !important;
+  font-weight: 600 !important;
+  height: auto !important;
+}
+
+.reel-publish-cta {
+  background: linear-gradient(135deg, #FFD11A 0%, #FFB300 100%) !important;
+  color: #0b0f19 !important;
+  border: none !important;
+  font-weight: 800 !important;
+  box-shadow: 0 6px 18px rgba(255, 209, 26, 0.28) !important;
+  transition: transform 0.18s ease, box-shadow 0.18s ease !important;
+}
+
+.reel-publish-cta:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 8px 22px rgba(255, 209, 26, 0.4) !important;
+}
+
+.reel-publish-cta-pill {
+  border-radius: 9999px !important;
+  padding: 8px 18px !important;
+  font-size: 0.82rem !important;
+  height: auto !important;
 }
 
 /* ---------- Readiness Strip (Matches Dashboard KPI Grid) ---------- */
@@ -71,23 +162,56 @@
 }
 
 .readiness-card {
+  position: relative;
+  overflow: hidden;
   background: var(--bg2);
   border: 1px solid var(--border);
-  border-radius: var(--radius, 12px);
-  padding: 14px 18px;
+  border-radius: 16px;
+  padding: 16px 18px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  transition: border-color 0.2s ease;
+  gap: 10px;
+  min-width: 0;
+  transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.readiness-card::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  opacity: 0.88;
+}
+
+.readiness-card.accent-indigo::before {
+  background: linear-gradient(90deg, #6366f1 0%, #38bdf8 100%);
+}
+
+.readiness-card.accent-gold::before {
+  background: linear-gradient(90deg, #FFD11A 0%, #FF6A00 100%);
+}
+
+.readiness-card.accent-pink::before {
+  background: linear-gradient(90deg, #FF0F8A 0%, #fb7185 100%);
+}
+
+.readiness-card.accent-emerald::before {
+  background: linear-gradient(90deg, #10b981 0%, #34d399 100%);
 }
 
 .readiness-card:hover {
   border-color: var(--border2);
+  transform: translateY(-2px);
+  box-shadow: var(--shadow);
 }
 
 body.light .readiness-card {
   background: #ffffff;
   border-color: #e2e8f0;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
 }
 
 .readiness-info {
@@ -162,15 +286,29 @@ body.light .readiness-card {
 
 /* ---------- Editor Card Sections ---------- */
 .reel-card {
+  position: relative;
+  overflow: hidden;
   background: var(--bg2);
   border: 1px solid var(--border);
-  border-radius: var(--radius, 12px);
+  border-radius: 18px;
   padding: 22px 24px;
   display: flex;
   flex-direction: column;
   gap: 18px;
-  transition: border-color 0.2s ease;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
   width: 100%;
+  min-width: 0;
+}
+
+.reel-card::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: linear-gradient(90deg, rgba(255, 209, 26, 0.78) 0%, rgba(255, 106, 0, 0.45) 100%);
+  opacity: 0.78;
 }
 
 .reel-card:hover {
@@ -180,6 +318,7 @@ body.light .readiness-card {
 body.light .reel-card {
   background: #ffffff;
   border-color: #e2e8f0;
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
 }
 
 .reel-card-header {
@@ -534,6 +673,106 @@ body.light .reel-dropzone {
   line-height: 1.3;
 }
 
+/* Self-contained Mode Switcher Pill Track (File vs URL) */
+.add-reel-page .mode-pills {
+  display: inline-flex;
+  align-items: center;
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  border-radius: 9999px;
+  padding: 3px;
+  gap: 2px;
+  flex-shrink: 0;
+}
+
+body.light .add-reel-page .mode-pills {
+  background: #f1f5f9;
+  border-color: #cbd5e1;
+}
+
+.add-reel-page .mode-pill-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 4px 12px;
+  border-radius: 9999px;
+  font-size: 0.74rem;
+  font-weight: 600;
+  white-space: nowrap;
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  transition: all 0.16s ease;
+  user-select: none;
+}
+
+.add-reel-page .mode-pill-btn:hover:not(.active) {
+  color: var(--text);
+}
+
+body.light .add-reel-page .mode-pill-btn {
+  color: #64748b;
+}
+
+body.light .add-reel-page .mode-pill-btn:hover:not(.active) {
+  color: #0f172a;
+}
+
+.add-reel-page .mode-pill-btn.active {
+  background: #FFD11A;
+  color: #000000;
+  font-weight: 700;
+  box-shadow: 0 2px 6px rgba(255, 209, 26, 0.35);
+}
+
+/* Self-contained Dropzone Content Area */
+.add-reel-page .dropzone-content-area {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 6px;
+  padding: 28px 18px;
+  border: 1.5px dashed var(--border);
+  border-radius: 12px;
+  background: var(--bg3);
+  cursor: pointer;
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+body.light .add-reel-page .dropzone-content-area {
+  background: #f8fafc;
+  border-color: #cbd5e1;
+}
+
+.add-reel-page .dropzone-content-area:hover,
+.add-reel-page .dropzone-content-area.dragging {
+  border-color: var(--primary);
+  background: rgba(255, 209, 26, 0.05);
+}
+
+.add-reel-page .dropzone-icon-clean {
+  color: var(--primary);
+  opacity: 0.85;
+  margin-bottom: 2px;
+}
+
+.add-reel-page .dropzone-title-text {
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.add-reel-page .dropzone-sub-text {
+  font-size: 0.74rem;
+  color: var(--text-muted);
+  max-width: 320px;
+  line-height: 1.4;
+}
+
 /* File Selected Status Strip (Clean, Full-Width) */
 .reel-file-selected-box {
   background: var(--bg3);
@@ -693,17 +932,30 @@ body.light .reel-upload-progress-box {
 
 /* Full-Width Bottom Bar */
 .reel-full-bottom-bar {
+  position: relative;
+  overflow: hidden;
   display: flex;
   align-items: center;
   justify-content: space-between;
   background: var(--bg2);
   border: 1px solid var(--border);
-  border-radius: var(--radius, 12px);
-  padding: 16px 24px;
+  border-radius: 18px;
+  padding: 18px 24px;
   width: 100%;
   margin-top: 4px;
   flex-wrap: wrap;
   gap: 14px;
+}
+
+.reel-full-bottom-bar::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: linear-gradient(90deg, #10b981 0%, #FFD11A 100%);
+  opacity: 0.8;
 }
 
 body.light .reel-full-bottom-bar {
@@ -754,6 +1006,7 @@ body.light .reel-full-bottom-bar {
   background: var(--bg2);
   border: 1px solid var(--border);
   border-radius: 18px;
+  overflow: hidden;
   width: 100%;
   max-width: 440px;
   padding: 26px 24px;
@@ -762,6 +1015,16 @@ body.light .reel-full-bottom-bar {
   animation: confirmPopIn 0.22s cubic-bezier(0.16, 1, 0.3, 1);
   color: var(--text);
   position: relative;
+}
+
+.reel-popup-box::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: linear-gradient(90deg, #FFD11A 0%, #FF6A00 100%);
 }
 
 body.light .reel-popup-box {
@@ -893,10 +1156,10 @@ body.light .popup-btn-cancel {
 .popup-btn-primary {
   flex: 1;
   padding: 10px 18px;
-  border-radius: 8px;
+  border-radius: 10px;
   font-size: 0.84rem;
-  font-weight: 700;
-  background: var(--primary);
+  font-weight: 800;
+  background: linear-gradient(135deg, #FFD11A 0%, #FFB300 100%);
   color: #0b0f19;
   border: none;
   cursor: pointer;
@@ -904,7 +1167,69 @@ body.light .popup-btn-cancel {
   align-items: center;
   justify-content: center;
   gap: 6px;
+  box-shadow: 0 4px 14px rgba(255, 209, 26, 0.28);
   transition: all 0.15s ease;
+}
+
+/* ---------- Mobile & Tablet Responsive ---------- */
+@media (max-width: 768px) {
+  .reel-studio-hero {
+    padding: 16px;
+    border-radius: 14px;
+  }
+
+  .reel-studio-hero-icon {
+    width: 42px;
+    height: 42px;
+    border-radius: 12px;
+  }
+
+  .reel-card {
+    padding: 18px 16px;
+    gap: 14px;
+    border-radius: 14px;
+  }
+
+  .reel-full-bottom-bar {
+    padding: 16px;
+    border-radius: 14px;
+  }
+}
+
+@media (max-width: 540px) {
+  .add-reel-page .pg-title {
+    font-size: 1.32rem;
+  }
+
+  .reel-back-btn {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .reel-header-actions,
+  .bottom-bar-actions {
+    width: 100%;
+  }
+
+  .reel-header-actions .btn,
+  .bottom-bar-actions .btn {
+    flex: 1;
+    justify-content: center;
+  }
+
+  .reel-file-selected-box {
+    flex-wrap: wrap;
+    padding: 14px;
+  }
+
+  .reel-file-actions {
+    width: 100%;
+  }
+
+  .reel-file-actions .action-pill-btn {
+    flex: 1;
+    justify-content: center;
+  }
 }
 
 .popup-btn-primary:hover {

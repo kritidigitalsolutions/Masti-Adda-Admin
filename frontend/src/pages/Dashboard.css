@@ -2849,6 +2849,285 @@ body.light .confirm-btn-cancel:hover {
   background: #e2e8f0;
 }
 
+/* ======================================================
+   SCOPED DASHBOARD EXECUTIVE UI (.dash-page)
+   (Isolated so shared classes on other pages stay intact)
+   ====================================================== */
+.dash-page {
+  width: 100%;
+  max-width: 1360px;
+  margin: 0 auto;
+  gap: 20px;
+  padding-bottom: 28px;
+}
+
+.dash-hero-banner {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16px;
+  padding: 22px 26px !important;
+  border-radius: 18px;
+  background:
+    radial-gradient(circle at top right, rgba(255, 209, 26, 0.14), transparent 55%),
+    var(--bg2);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow, 0 8px 28px rgba(0, 0, 0, 0.2));
+}
+
+body.light .dash-hero-banner {
+  background:
+    radial-gradient(circle at top right, rgba(255, 209, 26, 0.18), transparent 55%),
+    #ffffff;
+  border-color: #e2e8f0;
+  box-shadow: 0 4px 20px rgba(15, 23, 42, 0.05);
+}
+
+.dash-hero-left {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-width: 0;
+}
+
+.dash-hero-icon {
+  width: 50px;
+  height: 50px;
+  border-radius: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  background: linear-gradient(135deg, rgba(255, 209, 26, 0.22) 0%, rgba(255, 106, 0, 0.14) 100%);
+  color: var(--primary, #FFD11A);
+  border: 1px solid rgba(255, 209, 26, 0.35);
+  box-shadow: 0 6px 18px rgba(255, 209, 26, 0.16);
+}
+
+body.light .dash-hero-icon {
+  color: #b45309;
+  border-color: rgba(217, 119, 6, 0.3);
+}
+
+.dash-page .pg-title {
+  font-size: 1.5rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.dash-page .pg-sub {
+  font-size: 0.86rem;
+}
+
+.dash-refresh-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 9px 18px !important;
+  border-radius: 9999px !important;
+  font-size: 0.8rem !important;
+  font-weight: 700 !important;
+  height: auto !important;
+}
+
+/* Accent-Topped Executive KPI Grid */
+.dash-kpi-grid {
+  gap: 16px;
+}
+
+.dash-kpi-grid .kpi-card {
+  position: relative;
+  overflow: hidden;
+  border-radius: 16px;
+  padding: 18px 20px;
+  transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.dash-kpi-grid .kpi-card::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  opacity: 0.88;
+}
+
+.dash-kpi-grid .kpi-card.accent-gold::before {
+  background: linear-gradient(90deg, #FFD11A 0%, #FF6A00 100%);
+}
+
+.dash-kpi-grid .kpi-card.accent-emerald::before {
+  background: linear-gradient(90deg, #10b981 0%, #34d399 100%);
+}
+
+.dash-kpi-grid .kpi-card.accent-blue::before {
+  background: linear-gradient(90deg, #3b82f6 0%, #06b6d4 100%);
+}
+
+.dash-kpi-grid .kpi-card.accent-pink::before {
+  background: linear-gradient(90deg, #FF0F8A 0%, #fb7185 100%);
+}
+
+.dash-kpi-grid .kpi-card:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow);
+}
+
+.dash-kpi-grid .kpi-value {
+  font-size: 1.55rem;
+  font-weight: 800;
+}
+
+/* Dual Grid & Charts Content Boxes */
+.dash-page .dual-grid,
+.dash-page .charts-row {
+  gap: 16px;
+}
+
+.dash-page .content-box {
+  position: relative;
+  overflow: hidden;
+  border-radius: 18px;
+  padding: 20px 22px;
+  box-shadow: var(--shadow-sm, 0 4px 16px rgba(0, 0, 0, 0.12));
+}
+
+.dash-page .content-box::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: linear-gradient(90deg, rgba(255, 209, 26, 0.78) 0%, rgba(255, 106, 0, 0.45) 100%);
+  opacity: 0.75;
+}
+
+.dash-page .content-box.accent-emerald::before {
+  background: linear-gradient(90deg, #10b981 0%, #34d399 100%);
+}
+
+.dash-page .content-box.accent-blue::before {
+  background: linear-gradient(90deg, #3b82f6 0%, #6366f1 100%);
+}
+
+.dash-page .sub-card {
+  border-radius: 12px;
+  padding: 12px 14px;
+  transition: transform 0.18s ease, border-color 0.18s ease;
+}
+
+.dash-page .sub-card:hover {
+  transform: translateY(-1px);
+  border-color: var(--border2);
+}
+
+.dash-page .sub-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+}
+
+.dash-timeframe-switch .segmented-switch-btn {
+  padding: 5px 12px !important;
+  font-size: 0.74rem !important;
+}
+
+.dash-page .tbl-wrap {
+  border-radius: 12px;
+  border: 1px solid var(--border);
+}
+
+/* Mobile Recent Signups Card List */
+.dash-recent-mobile {
+  display: none;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.dash-recent-mobile-card {
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+body.light .dash-recent-mobile-card {
+  background: #f8fafc;
+  border-color: #e2e8f0;
+}
+
+.dash-recent-mobile-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.dash-recent-mobile-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.76rem;
+  color: var(--text-muted);
+  padding-top: 6px;
+  border-top: 1px solid var(--border);
+}
+
+@media (max-width: 768px) {
+  .dash-hero-banner {
+    padding: 16px !important;
+    border-radius: 14px;
+  }
+
+  .dash-hero-icon {
+    width: 42px;
+    height: 42px;
+    border-radius: 12px;
+  }
+
+  .dash-page .content-box {
+    padding: 16px;
+    border-radius: 14px;
+  }
+}
+
+@media (max-width: 640px) {
+  .dash-recent-table {
+    display: none;
+  }
+
+  .dash-recent-mobile {
+    display: flex;
+  }
+
+  .dash-page .pg-title {
+    font-size: 1.3rem;
+  }
+
+  .dash-refresh-btn {
+    width: 100%;
+  }
+
+  .dash-timeframe-switch {
+    width: 100%;
+    display: flex;
+  }
+
+  .dash-timeframe-switch .segmented-switch-btn {
+    flex: 1 1 0;
+    justify-content: center;
+  }
+}
+
+
 
 
 

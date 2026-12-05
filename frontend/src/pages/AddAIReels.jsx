@@ -283,69 +283,67 @@ export default function AddAIReels() {
 
   return (
     <div className="page-section add-reel-page">
-      {/* Header Navigation & Page Actions */}
-      <div className="reel-header-top">
-        <button
-          type="button"
-          className="reel-back-btn"
-          onClick={() => navigate("/dashboard/ai-reels")}
-          title="Return to AI Reels catalog"
-        >
-          <ArrowLeft size={14} /> Back to Reels Library
-        </button>
-
-        <div className="reel-header-actions">
+      {/* Executive Studio Hero Banner */}
+      <div className="reel-studio-hero">
+        <div className="reel-header-top">
           <button
             type="button"
-            className="btn btn-ghost"
+            className="reel-back-btn"
             onClick={() => navigate("/dashboard/ai-reels")}
-            disabled={formLoading}
-            style={{ padding: "8px 16px", fontSize: "0.82rem" }}
+            title="Return to AI Reels catalog"
           >
-            Cancel
+            <ArrowLeft size={14} /> Back to Reels Library
           </button>
-          <button
-            type="button"
-            className="btn btn-primary"
-            onClick={handlePublishClick}
-            disabled={formLoading}
-            style={{
-              display: "inline-flex",
-              alignItems: "center",
-              gap: "8px",
-              padding: "8px 20px",
-              fontSize: "0.84rem",
-              fontWeight: 700,
-            }}
-          >
-            {formLoading ? (
-              <>
-                <Loader size={16} className="spin-icon" /> Publishing...
-              </>
-            ) : (
-              <>
-                <Save size={16} /> Publish Reel
-              </>
-            )}
-          </button>
+
+          <div className="reel-header-actions">
+            <button
+              type="button"
+              className="btn btn-ghost reel-cancel-pill"
+              onClick={() => navigate("/dashboard/ai-reels")}
+              disabled={formLoading}
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              className="btn btn-primary reel-publish-cta reel-publish-cta-pill"
+              onClick={handlePublishClick}
+              disabled={formLoading}
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: "8px",
+              }}
+            >
+              {formLoading ? (
+                <>
+                  <Loader size={16} className="spin-icon" /> Publishing...
+                </>
+              ) : (
+                <>
+                  <Save size={16} /> Publish Reel
+                </>
+              )}
+            </button>
+          </div>
+        </div>
+
+        <div className="reel-studio-hero-main">
+          <div className="reel-studio-hero-icon">
+            <Film size={22} />
+          </div>
+          <div>
+            <h1 className="pg-title">Add New AI Reel</h1>
+            <p className="pg-sub">
+              Upload vertical 9:16 short video reels with automated Bunny CDN storage and feed metadata optimization
+            </p>
+          </div>
         </div>
       </div>
 
-      {/* Main Page Title (Full-Width Header) */}
-      <div className="pg-header">
-        <div>
-          <h1 className="pg-title">
-            <Film className="pg-title-icon" size={20} /> Add New AI Reel
-          </h1>
-          <p className="pg-sub">
-            Upload vertical 9:16 short video reels with automated Bunny CDN storage and feed metadata optimization
-          </p>
-        </div>
-      </div>
-
-      {/* Symmetrical 4-Card KPI Readiness Bar (Uses Full Width) */}
+      {/* Symmetrical 4-Card KPI Readiness Bar */}
       <div className="reel-readiness-grid">
-        <div className="readiness-card">
+        <div className="readiness-card accent-indigo">
           <div className="readiness-info">
             <span className="readiness-label">Format Ratio</span>
             <span className="readiness-value">9:16 Vertical</span>
@@ -353,7 +351,7 @@ export default function AddAIReels() {
           <span className="readiness-badge neutral">Reels Ready</span>
         </div>
 
-        <div className="readiness-card">
+        <div className="readiness-card accent-gold">
           <div className="readiness-info">
             <span className="readiness-label">Video Stream</span>
             <span className="readiness-value">
@@ -370,7 +368,7 @@ export default function AddAIReels() {
           </span>
         </div>
 
-        <div className="readiness-card">
+        <div className="readiness-card accent-pink">
           <div className="readiness-info">
             <span className="readiness-label">Poster Cover</span>
             <span className="readiness-value">
@@ -387,7 +385,7 @@ export default function AddAIReels() {
           </span>
         </div>
 
-        <div className="readiness-card">
+        <div className="readiness-card accent-emerald">
           <div className="readiness-info">
             <span className="readiness-label">Visibility</span>
             <span className="readiness-value">
@@ -896,7 +894,7 @@ export default function AddAIReels() {
           </button>
           <button
             type="button"
-            className="btn btn-primary"
+            className="btn btn-primary reel-publish-cta"
             onClick={handlePublishClick}
             disabled={formLoading}
             style={{
@@ -904,7 +902,7 @@ export default function AddAIReels() {
               alignItems: "center",
               gap: 8,
               padding: "10px 26px",
-              fontWeight: 700,
+              borderRadius: 12,
               fontSize: "0.9rem",
             }}
           >

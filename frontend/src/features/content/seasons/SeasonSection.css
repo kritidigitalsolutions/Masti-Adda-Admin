@@ -375,6 +375,16 @@ body.light .episode-modal-footer .btn.btn-ghost {
 
 /* ── Responsive ── */
 @media (max-width: 680px) {
+  .episode-modal-overlay {
+    padding: 12px;
+  }
+
+  .episode-modal {
+    max-height: calc(100vh - 24px);
+    max-height: calc(100dvh - 24px);
+    border-radius: 16px;
+  }
+
   .episode-details-grid,
   .episode-media-grid {
     grid-template-columns: 1fr;
@@ -383,11 +393,24 @@ body.light .episode-modal-footer .btn.btn-ghost {
   .episode-modal-header,
   .episode-modal-footer,
   .episode-modal-body {
-    padding-right: 18px;
-    padding-left: 18px;
+    padding-right: 16px;
+    padding-left: 16px;
   }
 
-  .episode-modal {
-    border-radius: 16px;
+  .episode-modal-header::after {
+    left: 16px;
+  }
+}
+
+@media (max-width: 480px) {
+  .episode-modal-footer {
+    flex-direction: column-reverse;
+    align-items: stretch;
+    gap: 8px;
+  }
+
+  .episode-modal-footer > button {
+    width: 100%;
+    justify-content: center;
   }
 }

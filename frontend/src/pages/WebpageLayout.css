@@ -89,8 +89,8 @@
 }
 
 .wl-card--selected {
-  border-color: var(--primary);
-  box-shadow: 0 0 0 2px rgba(229, 9, 20, 0.2);
+  border-color: var(--primary, #FFD11A);
+  box-shadow: 0 0 0 2px rgba(255, 209, 26, 0.24);
 }
 
 .wl-card--dim {
@@ -263,12 +263,25 @@ body.light .wl-card-title {
 /* ── Page Layout (wl-page-*) ───────────────────────────────────────────── */
 
 .wl-page {
-  padding: 24px;
-  max-width: 1200px;
+  padding: 4px 0 36px;
+  max-width: 1360px;
+  width: 100%;
   margin: 0 auto;
   display: flex;
   flex-direction: column;
   gap: 20px;
+  animation: wlPageIn 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes wlPageIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 .wl-loading {
@@ -289,70 +302,137 @@ body.light .wl-card-title {
   to { transform: rotate(360deg); }
 }
 
-/* ── Header ── */
+/* ── Hero Header Banner ── */
 .wl-header {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
   gap: 16px;
   flex-wrap: wrap;
+  padding: 22px 26px;
+  border-radius: 18px;
+  background:
+    radial-gradient(circle at top right, rgba(255, 209, 26, 0.14), transparent 55%),
+    var(--bg2);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow, 0 8px 28px rgba(0, 0, 0, 0.2));
+}
+
+body.light .wl-header {
+  background:
+    radial-gradient(circle at top right, rgba(255, 209, 26, 0.18), transparent 55%),
+    #ffffff;
+  border-color: #e2e8f0;
+  box-shadow: 0 4px 20px rgba(15, 23, 42, 0.05);
 }
 
 .wl-header-left {
   display: flex;
-  align-items: flex-start;
-  gap: 14px;
+  align-items: center;
+  gap: 16px;
+  min-width: 0;
 }
 
 .wl-header-icon {
-  width: 42px;
-  height: 42px;
-  border-radius: 10px;
-  background: rgba(255, 209, 26, 0.12);
-  color: #FFD11A;
+  width: 50px;
+  height: 50px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, rgba(255, 209, 26, 0.22) 0%, rgba(255, 106, 0, 0.14) 100%);
+  color: var(--primary, #FFD11A);
+  border: 1px solid rgba(255, 209, 26, 0.35);
+  box-shadow: 0 6px 18px rgba(255, 209, 26, 0.16);
   display: flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
 }
 
+body.light .wl-header-icon {
+  color: #b45309;
+  border-color: rgba(217, 119, 6, 0.3);
+}
+
 .wl-title {
   margin: 0;
-  font-size: 1.4rem;
-  font-weight: 700;
+  font-size: 1.55rem;
+  font-weight: 800;
   color: var(--text);
+  letter-spacing: -0.02em;
 }
 
 .wl-subtitle {
   margin: 4px 0 0;
-  font-size: 13px;
+  font-size: 0.88rem;
   color: var(--text-muted);
 }
 
 .wl-publish-btn {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
-  padding: 10px 20px;
-  background: #e50914;
-  color: #fff;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px 22px;
+  background: linear-gradient(135deg, #FFD11A 0%, #FFB300 100%);
+  color: #0b0f19;
   border: none;
-  border-radius: 10px;
-  font-size: 14px;
-  font-weight: 600;
+  border-radius: 9999px;
+  font-size: 0.84rem;
+  font-weight: 800;
   cursor: pointer;
   white-space: nowrap;
-  transition: background 0.18s ease, opacity 0.18s ease;
+  box-shadow: 0 6px 18px rgba(255, 209, 26, 0.28);
+  transition: transform 0.18s ease, box-shadow 0.18s ease, opacity 0.18s ease;
   flex-shrink: 0;
 }
 
 .wl-publish-btn:hover:not(:disabled) {
-  background: #c1060f;
+  transform: translateY(-1px);
+  box-shadow: 0 8px 22px rgba(255, 209, 26, 0.4);
 }
 
 .wl-publish-btn:disabled {
   opacity: 0.65;
   cursor: not-allowed;
+}
+
+/* ── Accent-Topped KPI Cards ── */
+.wl-kpi-grid .kpi-card {
+  position: relative;
+  overflow: hidden;
+  border-radius: 16px;
+  padding: 18px 20px;
+  transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.wl-kpi-grid .kpi-card::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  opacity: 0.88;
+}
+
+.wl-kpi-grid .kpi-card.accent-gold::before {
+  background: linear-gradient(90deg, #FFD11A 0%, #FF6A00 100%);
+}
+
+.wl-kpi-grid .kpi-card.accent-indigo::before {
+  background: linear-gradient(90deg, #6366f1 0%, #38bdf8 100%);
+}
+
+.wl-kpi-grid .kpi-card.accent-emerald::before {
+  background: linear-gradient(90deg, #10b981 0%, #34d399 100%);
+}
+
+.wl-kpi-grid .kpi-card.accent-blue::before {
+  background: linear-gradient(90deg, #3b82f6 0%, #06b6d4 100%);
+}
+
+.wl-kpi-grid .kpi-card:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow);
 }
 
 /* ── Segmented Switch (per UI Rule) ── */
@@ -440,18 +520,33 @@ body.light .segmented-switch-btn:hover {
 
 /* ── Section Card ── */
 .wl-section-card {
-  background: var(--surface);
+  position: relative;
+  overflow: hidden;
+  background: var(--bg2, var(--surface));
   border: 1px solid var(--border);
-  border-radius: 14px;
+  border-radius: 18px;
   padding: 24px;
   display: flex;
   flex-direction: column;
   gap: 20px;
+  box-shadow: var(--shadow-sm, 0 4px 16px rgba(0, 0, 0, 0.14));
+}
+
+.wl-section-card::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: linear-gradient(90deg, #FFD11A 0%, #3b82f6 100%);
+  opacity: 0.82;
 }
 
 body.light .wl-section-card {
   background: #fff;
   border-color: #e2e8f0;
+  box-shadow: 0 4px 20px rgba(15, 23, 42, 0.04);
 }
 
 .wl-section-header {
@@ -1005,16 +1100,17 @@ body.light .wl-add-row-form {
 }
 
 .wl-banner-card {
-  background: var(--surface);
-  border: 1.5px solid var(--border);
-  border-radius: 12px;
+  background: var(--bg3, var(--surface));
+  border: 1px solid var(--border);
+  border-radius: 14px;
   overflow: hidden;
-  transition: transform 0.18s ease, box-shadow 0.18s ease;
+  transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
 .wl-banner-card:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+  transform: translateY(-3px);
+  border-color: rgba(255, 209, 26, 0.45);
+  box-shadow: 0 12px 26px rgba(0, 0, 0, 0.34);
 }
 
 /* Landscape image area */
@@ -1185,17 +1281,26 @@ body.light .wl-banner-card {
 
 @media (max-width: 768px) {
   .wl-page {
-    padding: 16px;
+    padding: 0 0 24px;
     gap: 16px;
   }
 
   .wl-section-card {
     padding: 16px;
     gap: 16px;
+    border-radius: 14px;
   }
 
   .wl-header {
+    padding: 16px;
+    border-radius: 14px;
     align-items: stretch;
+  }
+
+  .wl-header-icon {
+    width: 42px;
+    height: 42px;
+    border-radius: 12px;
   }
 
   .wl-publish-btn {

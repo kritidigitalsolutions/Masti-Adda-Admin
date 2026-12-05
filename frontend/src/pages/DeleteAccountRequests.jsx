@@ -310,6 +310,8 @@ export default function DeleteAccountRequestsPage() {
             display: "flex",
             alignItems: "center",
             justifyContent: "space-between",
+            gap: "10px",
+            wordBreak: "break-word",
             fontSize: "0.86rem",
           }}
         >
@@ -325,28 +327,30 @@ export default function DeleteAccountRequestsPage() {
         </div>
       )}
 
-      {/* ---------- Page Header (GoliDoli Inline Style) ---------- */}
+      {/* ---------- Hero Header Banner ---------- */}
       <div className="del-page-header">
-        <div className="del-header-title-wrap">
-          <h1 className="del-page-title">
-            <span className="del-title-icon"><UserX size={20} /></span>
-            Delete Account Requests
-          </h1>
-          <p className="del-page-sub">
-            Manage and review user account deletion requests submitted via the mobile app.
-          </p>
+        <div className="del-hero-left">
+          <div className="del-title-icon">
+            <UserX size={22} />
+          </div>
+          <div className="del-header-title-wrap">
+            <h1 className="del-page-title">Delete Account Requests</h1>
+            <p className="del-page-sub">
+              Manage and review user account deletion requests submitted via the mobile app.
+            </p>
+          </div>
         </div>
 
         <button onClick={fetchRequests} disabled={loading} className="del-refresh-btn">
-          <RefreshCw size={13} className={loading ? "spin" : ""} />
+          <RefreshCw size={14} className={loading ? "spin" : ""} />
           Refresh
         </button>
       </div>
 
-      {/* ---------- Top 4 KPI Cards (GoliDoli Design Match) ---------- */}
+      {/* ---------- Top 4 KPI Cards (Accent-Topped) ---------- */}
       <div className="del-kpi-grid">
         {/* Total Requests */}
-        <div className="del-kpi-card has-accent">
+        <div className="del-kpi-card accent-gold">
           <div className="del-kpi-top">
             <span className="del-kpi-label">TOTAL REQUESTS</span>
             <div className="del-kpi-icon-badge blue">
@@ -358,7 +362,7 @@ export default function DeleteAccountRequestsPage() {
         </div>
 
         {/* Pending Requests */}
-        <div className="del-kpi-card">
+        <div className="del-kpi-card accent-amber">
           <div className="del-kpi-top">
             <span className="del-kpi-label">PENDING REQUESTS</span>
             <div className="del-kpi-icon-badge amber">
@@ -370,7 +374,7 @@ export default function DeleteAccountRequestsPage() {
         </div>
 
         {/* Approved Requests */}
-        <div className="del-kpi-card">
+        <div className="del-kpi-card accent-emerald">
           <div className="del-kpi-top">
             <span className="del-kpi-label">APPROVED REQUESTS</span>
             <div className="del-kpi-icon-badge emerald">
@@ -382,7 +386,7 @@ export default function DeleteAccountRequestsPage() {
         </div>
 
         {/* Rejected Requests */}
-        <div className="del-kpi-card">
+        <div className="del-kpi-card accent-rose">
           <div className="del-kpi-top">
             <span className="del-kpi-label">REJECTED REQUESTS</span>
             <div className="del-kpi-icon-badge rose">
@@ -420,7 +424,7 @@ export default function DeleteAccountRequestsPage() {
             </div>
 
             {/* Segmented Control Switch - Strictly complies with UI rule */}
-            <div className="segmented-switch">
+            <div className="segmented-switch del-status-switch">
               {["All", "Pending", "Approved", "Rejected"].map((tab) => {
                 const isActive = statusFilter === tab;
                 return (
@@ -496,7 +500,7 @@ export default function DeleteAccountRequestsPage() {
         </div>
 
         {/* ---------- Data Table (GoliDoli Columns & Look) ---------- */}
-        <div className="del-table-container">
+        <div className="del-table-container del-desktop-table">
           <table className="del-golidoli-table">
             <thead>
               <tr>
@@ -699,6 +703,171 @@ export default function DeleteAccountRequestsPage() {
           </table>
         </div>
 
+        {/* ---------- Mobile Card List ---------- */}
+        <div className="del-mobile-list">
+          {requests.length === 0 ? (
+            <div style={{ textAlign: "center", padding: "32px 14px", color: "#64748b", fontSize: "0.86rem" }}>
+              {loading ? "Loading deletion requests..." : "No delete account requests found."}
+            </div>
+          ) : (
+            <>
+              <div className="del-mobile-select-bar">
+                <label className="del-mobile-select-label">
+                  <input
+                    type="checkbox"
+                    className="del-mobile-checkbox"
+                    checked={requests.length > 0 && selectedIds.size === requests.length}
+                    onChange={handleSelectAll}
+                  />
+                  <span>Select All ({requests.length})</span>
+                </label>
+                {selectedIds.size > 0 && (
+                  <span>
+                    <strong style={{ color: "var(--primary)" }}>{selectedIds.size}</strong> selected
+                  </span>
+                )}
+              </div>
+
+              {requests.map((req, idx) => {
+                const isSelected = selectedIds.has(req._id);
+                const userName = req.userName || req.user?.name || "Test User";
+                const userEmail = req.userEmail || req.user?.email || "—";
+                const userPhone = req.userPhone || req.user?.phone || "—";
+                const userId = req.user?._id || req.user || "";
+                const initials = getInitials(userName);
+
+                return (
+                  <div key={req._id} className={`del-mobile-card ${isSelected ? "selected" : ""}`}>
+                    <div className="del-mobile-card-top">
+                      <div className="del-mobile-user-wrap">
+                        <input
+                          type="checkbox"
+                          className="del-mobile-checkbox"
+                          checked={isSelected}
+                          onChange={() => handleSelectOne(req._id)}
+                        />
+                        <div className="del-avatar-circle">{initials}</div>
+                        <div className="del-user-text">
+                          <span className="del-name-title">{userName}</span>
+                          {userId && (
+                            <div className="del-id-row">
+                              <span>{String(userId).slice(0, 10)}...</span>
+                              <button
+                                type="button"
+                                className="del-inline-copy-btn"
+                                onClick={() => handleCopy(String(userId))}
+                                title="Copy User ID"
+                              >
+                                {copiedText === String(userId) ? (
+                                  <Check size={11} color="#10B981" />
+                                ) : (
+                                  <Copy size={11} />
+                                )}
+                              </button>
+                            </div>
+                          )}
+                        </div>
+                      </div>
+
+                      <span className={`del-status-pill ${req.status?.toLowerCase() || "pending"}`}>
+                        <span className="del-status-dot" />
+                        {req.status || "Pending"}
+                      </span>
+                    </div>
+
+                    <div className="del-mobile-contact-grid">
+                      <div className="del-mobile-contact-row">
+                        <span className="del-mobile-contact-lbl">Email</span>
+                        <span className="del-mobile-contact-val" style={{ color: userEmail === "—" ? "#94a3b8" : undefined }}>
+                          {userEmail}
+                          {userEmail !== "—" && (
+                            <button
+                              type="button"
+                              className="del-inline-copy-btn"
+                              onClick={() => handleCopy(userEmail)}
+                              title="Copy Email"
+                            >
+                              {copiedText === userEmail ? <Check size={11} color="#10B981" /> : <Copy size={11} />}
+                            </button>
+                          )}
+                        </span>
+                      </div>
+
+                      <div className="del-mobile-contact-row">
+                        <span className="del-mobile-contact-lbl">Phone</span>
+                        <span className="del-mobile-contact-val" style={{ fontFamily: "monospace", color: userPhone === "—" ? "#94a3b8" : undefined }}>
+                          {userPhone}
+                          {userPhone !== "—" && (
+                            <button
+                              type="button"
+                              className="del-inline-copy-btn"
+                              onClick={() => handleCopy(userPhone)}
+                              title="Copy Phone"
+                            >
+                              {copiedText === userPhone ? <Check size={11} color="#10B981" /> : <Copy size={11} />}
+                            </button>
+                          )}
+                        </span>
+                      </div>
+
+                      <div className="del-mobile-contact-row">
+                        <span className="del-mobile-contact-lbl">Requested</span>
+                        <span className="del-mobile-contact-val">
+                          {req.createdAt
+                            ? new Date(req.createdAt).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" })
+                            : "—"}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="del-mobile-reason-box">
+                      <span className="del-reason-pill-box">{req.reason || "Other"}</span>
+                      {req.comments && (
+                        <span className="del-user-comment-line">{req.comments}</span>
+                      )}
+                    </div>
+
+                    <div className="del-mobile-card-foot">
+                      <span className="del-mobile-index">#{(page - 1) * 10 + idx + 1}</span>
+                      <div className="del-action-buttons-group">
+                        <button
+                          type="button"
+                          className="del-action-square-btn view"
+                          onClick={() => setViewTarget(req)}
+                          title="View Details"
+                        >
+                          <Eye size={15} />
+                        </button>
+                        <button
+                          type="button"
+                          className="del-action-square-btn approve"
+                          disabled={req.status !== "Pending"}
+                          onClick={() => setApproveTarget(req)}
+                          title={req.status === "Pending" ? "Approve Request" : "Already Processed"}
+                        >
+                          <Check size={15} />
+                        </button>
+                        <button
+                          type="button"
+                          className="del-action-square-btn reject"
+                          disabled={req.status !== "Pending"}
+                          onClick={() => {
+                            setRejectTarget(req);
+                            setRejectRemark("");
+                          }}
+                          title={req.status === "Pending" ? "Reject Request" : "Already Processed"}
+                        >
+                          <X size={15} />
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </>
+          )}
+        </div>
+
         {/* ---------- Footer Bar (GoliDoli Style) ---------- */}
         <div className="del-footer-bar">
           <div className="del-footer-count">
@@ -785,7 +954,7 @@ export default function DeleteAccountRequestsPage() {
                   </ul>
                 </div>
 
-                <div style={{ fontSize: "0.78rem", color: "#64748b" }}>
+                <div className="del-modal-id-meta">
                   User Phone: <code>{approveTarget.userPhone || approveTarget.user?.phone || "N/A"}</code> | User ID:{" "}
                   <code>{approveTarget.user?._id || approveTarget.user}</code>
                 </div>
@@ -917,7 +1086,7 @@ export default function DeleteAccountRequestsPage() {
               </div>
 
               <div className="del-modal-body" style={{ gap: 12 }}>
-                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+                <div className="del-view-details-grid">
                   <div>
                     <span style={{ fontSize: "0.72rem", color: "#64748b", textTransform: "uppercase" }}>User Name</span>
                     <div style={{ fontWeight: 600 }}>{viewTarget.userName || viewTarget.user?.name || "N/A"}</div>

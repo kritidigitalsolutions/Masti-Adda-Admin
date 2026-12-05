@@ -1,7 +1,179 @@
 /* ==========================================================================
-   Subscription Plans — Minimal, Clean & Professional Stylesheet
-   Matches Dashboard & User Management Design System (Dark & Light)
+   Subscription Plans — Executive Admin Stylesheet
+   Matches Masti Adda OTT Design System (Dark & Light + Mobile Responsive)
    ========================================================================== */
+
+.plans-page {
+  width: 100%;
+  max-width: 1360px;
+  margin: 0 auto;
+  min-width: 0;
+  padding-bottom: 28px;
+  animation: plansPageIn 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes plansPageIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* ── Hero Header Banner ── */
+.plans-hero-banner {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16px;
+  padding: 22px 26px;
+  border-radius: 18px;
+  background:
+    radial-gradient(circle at top right, rgba(255, 209, 26, 0.14), transparent 55%),
+    var(--bg2);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow, 0 8px 28px rgba(0, 0, 0, 0.2));
+}
+
+body.light .plans-hero-banner {
+  background:
+    radial-gradient(circle at top right, rgba(255, 209, 26, 0.18), transparent 55%),
+    #ffffff;
+  border-color: #e2e8f0;
+  box-shadow: 0 4px 20px rgba(15, 23, 42, 0.05);
+}
+
+.plans-hero-left {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-width: 0;
+}
+
+.plans-hero-icon {
+  width: 50px !important;
+  height: 50px !important;
+  border-radius: 14px !important;
+  display: flex !important;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  background: linear-gradient(135deg, rgba(255, 209, 26, 0.22) 0%, rgba(255, 106, 0, 0.14) 100%) !important;
+  color: var(--primary, #FFD11A) !important;
+  border: 1px solid rgba(255, 209, 26, 0.35) !important;
+  box-shadow: 0 6px 18px rgba(255, 209, 26, 0.16) !important;
+}
+
+body.light .plans-hero-icon {
+  color: #b45309 !important;
+  border-color: rgba(217, 119, 6, 0.3) !important;
+}
+
+.plans-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.plans-refresh-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 9px 16px !important;
+  border-radius: 9999px !important;
+  font-size: 0.8rem !important;
+  font-weight: 700 !important;
+  height: auto !important;
+}
+
+.plans-create-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 9px 18px !important;
+  border-radius: 9999px !important;
+  font-size: 0.82rem !important;
+  font-weight: 800 !important;
+  height: auto !important;
+  background: linear-gradient(135deg, #FFD11A 0%, #FFB300 100%) !important;
+  color: #0b0f19 !important;
+  border: none !important;
+  box-shadow: 0 6px 18px rgba(255, 209, 26, 0.28) !important;
+  transition: transform 0.18s ease, box-shadow 0.18s ease !important;
+}
+
+.plans-create-btn:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 8px 22px rgba(255, 209, 26, 0.38) !important;
+}
+
+/* ── Accent-Topped KPI Cards ── */
+.plans-kpi-grid .kpi-card {
+  position: relative;
+  overflow: hidden;
+  border-radius: 16px;
+  padding: 18px 20px;
+  transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.plans-kpi-grid .kpi-card::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  opacity: 0.88;
+}
+
+.plans-kpi-grid .kpi-card.accent-gold::before {
+  background: linear-gradient(90deg, #FFD11A 0%, #FF6A00 100%);
+}
+
+.plans-kpi-grid .kpi-card.accent-emerald::before {
+  background: linear-gradient(90deg, #10b981 0%, #34d399 100%);
+}
+
+.plans-kpi-grid .kpi-card.accent-blue::before {
+  background: linear-gradient(90deg, #3b82f6 0%, #06b6d4 100%);
+}
+
+.plans-kpi-grid .kpi-card.accent-purple::before {
+  background: linear-gradient(90deg, #8b5cf6 0%, #ec4899 100%);
+}
+
+.plans-kpi-grid .kpi-card:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow);
+}
+
+/* ── Main Content Card ── */
+.plans-content-card {
+  position: relative;
+  overflow: hidden;
+  border-radius: 18px !important;
+  padding: 22px 24px !important;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.plans-content-card::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: linear-gradient(90deg, #FFD11A 0%, #3b82f6 100%);
+  opacity: 0.82;
+}
 
 /* ---------- Standardized System Toggle Switch ---------- */
 .status-toggle-wrap {
@@ -39,16 +211,44 @@ body.light .status-label.inactive {
 
 /* ---------- Plan Modal Layout Architecture ---------- */
 .plan-modal-box {
+  position: relative;
   width: 100%;
   max-width: 660px !important;
   max-height: 90vh !important;
   display: flex !important;
   flex-direction: column !important;
-  border-radius: 16px !important;
+  border-radius: 18px !important;
   overflow: hidden !important;
   box-shadow: 0 25px 60px -15px rgba(0, 0, 0, 0.6) !important;
   background: var(--bg2) !important;
   border: 1px solid var(--border) !important;
+}
+
+.plan-modal-box::before,
+.plans-page .modal-box-view::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: linear-gradient(90deg, #FFD11A 0%, #FF6A00 100%);
+  z-index: 2;
+}
+
+.plans-page .modal-box-view {
+  position: relative;
+  border-radius: 18px !important;
+  overflow: hidden !important;
+}
+
+.plan-modal-box .btn-primary,
+.plans-page .modal-box-view .btn-primary {
+  background: linear-gradient(135deg, #FFD11A 0%, #FFB300 100%) !important;
+  color: #0b0f19 !important;
+  font-weight: 800 !important;
+  border-radius: 10px !important;
+  box-shadow: 0 4px 14px rgba(255, 209, 26, 0.25) !important;
 }
 
 body.light .plan-modal-box {
@@ -440,7 +640,16 @@ body.light .feature-suggestion-btn:hover:not(:disabled) {
   flex-direction: column;
   gap: 12px;
   margin-bottom: 20px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.02);
+  border: 1px solid var(--border);
   width: 100%;
+}
+
+body.light .plans-toolbar-wrapper {
+  background: #f8fafc;
+  border-color: #e2e8f0;
 }
 
 .plans-toolbar-row {
@@ -572,65 +781,74 @@ body.light .plans-sort-select:focus + .plans-sort-icon {
   color: #0f172a;
 }
 
-/* View Mode Segmented Switch */
-.plans-view-toggle {
+/* Export Pills (Excel & PDF) */
+.plans-export-pill {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 7px 14px;
+  border-radius: 10px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
   background: var(--bg3);
   border: 1px solid var(--border);
-  border-radius: 8px;
-  padding: 2px;
-  gap: 2px;
-}
-
-body.light .plans-view-toggle {
-  background: #f1f5f9;
-  border-color: #cbd5e1;
-}
-
-.plans-view-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 5px 10px;
-  border-radius: 6px;
-  font-size: 0.76rem;
-  font-weight: 500;
-  color: var(--text-muted);
-  background: transparent;
-  border: none;
-  cursor: pointer;
-  transition: all 0.2s ease;
-}
-
-.plans-view-btn:hover {
   color: var(--text);
-  background: rgba(255, 255, 255, 0.04);
+  white-space: nowrap;
+  transition: all 0.18s ease;
 }
 
-body.light .plans-view-btn:hover {
-  background: #e2e8f0;
-  color: #0f172a;
+.plans-export-pill.excel {
+  color: #10b981;
+  border-color: rgba(16, 185, 129, 0.32);
+  background: rgba(16, 185, 129, 0.08);
 }
 
-.plans-view-btn.active {
-  background: var(--bg2);
-  color: var(--primary);
-  font-weight: 600;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+.plans-export-pill.excel:hover {
+  background: rgba(16, 185, 129, 0.16);
+  border-color: #10b981;
 }
 
-body.light .plans-view-btn.active {
-  background: #ffffff;
-  color: #d97706;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+.plans-export-pill.pdf {
+  color: #f43f5e;
+  border-color: rgba(244, 63, 94, 0.32);
+  background: rgba(244, 63, 94, 0.08);
+}
+
+.plans-export-pill.pdf:hover {
+  background: rgba(244, 63, 94, 0.16);
+  border-color: #f43f5e;
+}
+
+body.light .plans-export-pill.excel {
+  background: #ecfdf5;
+  color: #059669;
+  border-color: #a7f3d0;
+}
+
+body.light .plans-export-pill.pdf {
+  background: #fff1f2;
+  color: #e11d48;
+  border-color: #fecdd3;
+}
+
+/* View Mode Segmented Switch */
+.plans-view-segmented {
+  padding: 3px;
+}
+
+.plans-view-segmented .segmented-switch-btn {
+  padding: 5px 12px !important;
+  font-size: 0.76rem !important;
+  gap: 5px;
 }
 
 /* ---------- Plan Cards Grid ---------- */
 .plan-cards-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
-  gap: 18px;
+  grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+  gap: 20px;
   margin-top: 6px;
 }
 
@@ -644,7 +862,7 @@ body.light .plans-view-btn.active {
   position: relative;
   background: var(--bg2);
   border: 1px solid var(--border);
-  border-radius: 16px;
+  border-radius: 18px;
   padding: 22px;
   display: flex;
   flex-direction: column;
@@ -653,38 +871,61 @@ body.light .plans-view-btn.active {
   overflow: hidden;
 }
 
+.plan-tier-card::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: linear-gradient(90deg, rgba(59, 130, 246, 0.75) 0%, rgba(6, 182, 212, 0.75) 100%);
+  opacity: 0.75;
+}
+
 .plan-tier-card:hover {
   border-color: var(--border2);
-  transform: translateY(-3px);
-  box-shadow: 0 14px 30px -10px rgba(0, 0, 0, 0.5);
+  transform: translateY(-4px);
+  box-shadow: 0 18px 34px -12px rgba(0, 0, 0, 0.52);
 }
 
 body.light .plan-tier-card {
   background: #ffffff;
   border-color: #e2e8f0;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.04);
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
 }
 
 body.light .plan-tier-card:hover {
   border-color: #cbd5e1;
-  box-shadow: 0 12px 24px -8px rgba(0, 0, 0, 0.08);
+  box-shadow: 0 14px 28px -8px rgba(15, 23, 42, 0.1);
 }
 
 /* Recommended Highlight */
 .plan-tier-card.is-recommended {
-  border-color: rgba(255, 209, 26, 0.45);
-  background: radial-gradient(circle at 50% 0%, rgba(255, 209, 26, 0.08) 0%, var(--bg2) 55%);
-  box-shadow: 0 0 25px -8px rgba(255, 209, 26, 0.18);
+  border-color: rgba(255, 209, 26, 0.5);
+  background:
+    radial-gradient(circle at 50% 0%, rgba(255, 209, 26, 0.12) 0%, var(--bg2) 60%);
+  box-shadow: 0 10px 30px -10px rgba(255, 209, 26, 0.22);
+}
+
+.plan-tier-card.is-recommended::before {
+  height: 4px;
+  background: linear-gradient(90deg, #FFD11A 0%, #FF6A00 100%);
+  opacity: 1;
 }
 
 body.light .plan-tier-card.is-recommended {
   border-color: #f59e0b;
-  background: radial-gradient(circle at 50% 0%, #fffbeb 0%, #ffffff 60%);
-  box-shadow: 0 8px 24px -6px rgba(245, 158, 11, 0.15);
+  background: radial-gradient(circle at 50% 0%, #fffbeb 0%, #ffffff 62%);
+  box-shadow: 0 10px 26px -8px rgba(245, 158, 11, 0.18);
 }
 
 .plan-tier-card.is-inactive {
   opacity: 0.68;
+}
+
+.plan-tier-card.is-inactive::before {
+  background: linear-gradient(90deg, #64748b 0%, #94a3b8 100%);
+  opacity: 0.45;
 }
 
 /* Card Header */
@@ -835,14 +1076,27 @@ body.light .plan-card-title {
 .plan-card-price-wrap {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 3px;
   margin-bottom: 16px;
-  padding-bottom: 16px;
-  border-bottom: 1px solid var(--border);
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.025);
+  border: 1px solid var(--border);
+}
+
+.plan-tier-card.is-recommended .plan-card-price-wrap {
+  background: rgba(255, 209, 26, 0.06);
+  border-color: rgba(255, 209, 26, 0.25);
 }
 
 body.light .plan-card-price-wrap {
-  border-bottom-color: #e2e8f0;
+  background: #f8fafc;
+  border-color: #e2e8f0;
+}
+
+body.light .plan-tier-card.is-recommended .plan-card-price-wrap {
+  background: #fffbeb;
+  border-color: #fde68a;
 }
 
 .plan-card-price-row {
@@ -852,15 +1106,24 @@ body.light .plan-card-price-wrap {
 }
 
 .plan-card-price {
-  font-size: 1.85rem;
+  font-size: 1.95rem;
   font-weight: 800;
   color: var(--text);
-  letter-spacing: -0.5px;
+  letter-spacing: -0.6px;
   line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.plan-tier-card.is-recommended .plan-card-price {
+  color: var(--primary, #FFD11A);
 }
 
 body.light .plan-card-price {
   color: #0f172a;
+}
+
+body.light .plan-tier-card.is-recommended .plan-card-price {
+  color: #b45309;
 }
 
 .plan-card-period {
@@ -892,20 +1155,37 @@ body.light .plan-card-subprice {
 .plan-feature-item {
   display: flex;
   align-items: flex-start;
-  gap: 9px;
+  gap: 10px;
   font-size: 0.82rem;
   color: var(--text-soft);
-  line-height: 1.35;
+  line-height: 1.4;
 }
 
 body.light .plan-feature-item {
   color: #475569;
 }
 
+.plan-feature-icon-wrap {
+  width: 19px;
+  height: 19px;
+  border-radius: 50%;
+  background: rgba(16, 185, 129, 0.14);
+  border: 1px solid rgba(16, 185, 129, 0.3);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+body.light .plan-feature-icon-wrap {
+  background: #ecfdf5;
+  border-color: #a7f3d0;
+}
+
 .plan-feature-icon {
   color: #10b981;
   flex-shrink: 0;
-  margin-top: 1px;
 }
 
 .plan-features-empty {
@@ -1104,6 +1384,29 @@ body.light .bulk-delete-btn:hover {
   width: 100%;
   overflow-x: auto;
   -webkit-overflow-scrolling: touch;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+}
+
+.plans-page .tbl tbody tr {
+  transition: background-color 0.15s ease;
+}
+
+.plans-page .tbl tbody tr:hover {
+  background: rgba(255, 255, 255, 0.025);
+}
+
+body.light .plans-page .tbl tbody tr:hover {
+  background: #f8fafc;
+}
+
+.plans-page .p-detail-card {
+  border: 1px solid var(--border);
+}
+
+body.light .plans-page .p-detail-card {
+  background: #f8fafc !important;
+  border-color: #e2e8f0;
 }
 
 .plans-pagination-controls {
@@ -1129,8 +1432,24 @@ body.light .bulk-delete-btn:hover {
 }
 
 @media (max-width: 640px) {
-  .plans-page .content-box {
+  .plans-hero-banner {
     padding: 16px;
+    border-radius: 14px;
+  }
+
+  .plans-hero-icon {
+    width: 42px !important;
+    height: 42px !important;
+    border-radius: 12px !important;
+  }
+
+  .plans-page .content-box,
+  .plans-content-card {
+    padding: 16px !important;
+  }
+
+  .plans-toolbar-wrapper {
+    padding: 12px;
   }
 
   .bulk-actions-bar {
@@ -1147,7 +1466,7 @@ body.light .bulk-delete-btn:hover {
 
 @media (max-width: 540px) {
   .plans-page .pg-title {
-    font-size: 1.35rem;
+    font-size: 1.32rem;
   }
 
   .plans-header-actions {
@@ -1159,11 +1478,13 @@ body.light .bulk-delete-btn:hover {
     justify-content: center;
   }
 
-  .plans-page .content-box {
-    padding: 12px;
-    border-radius: 12px;
+  .plans-page .content-box,
+  .plans-content-card {
+    padding: 14px !important;
+    border-radius: 14px !important;
   }
 
+  .plans-toolbar-actions .plans-export-pill,
   .plans-toolbar-actions .btn {
     flex: 1;
     justify-content: center;

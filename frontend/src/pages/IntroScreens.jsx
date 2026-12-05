@@ -292,39 +292,39 @@ export default function IntroScreensPage() {
   const maxOrder = introScreens.length > 0 ? Math.max(...introScreens.map(s => s.order || 0)) : 0;
 
   return (
-    <div className="page-section">
-      {/* Page Header */}
-      <div className="pg-header">
-        <div>
-          <h1 className="pg-title">
-            <Smartphone className="pg-title-icon" size={20} /> 
-            App Intro Screens
-          </h1>
-          <p className="pg-sub">Manage mobile onboarding screen banners, title messaging, and sequence order</p>
+    <div className="page-section intro-page">
+      {/* Page Header (Hero Banner) */}
+      <div className="pg-header intro-hero-banner">
+        <div className="intro-hero-left">
+          <div className="intro-hero-icon">
+            <Smartphone size={22} />
+          </div>
+          <div>
+            <h1 className="pg-title">App Intro Screens</h1>
+            <p className="pg-sub">Manage mobile onboarding screen banners, title messaging, and sequence order</p>
+          </div>
         </div>
-        <div style={{ display: "flex", gap: "10px", alignItems: "center" }}>
-          <button 
-            className="btn btn-ghost" 
-            onClick={fetchIntroScreens} 
+        <div className="intro-header-actions">
+          <button
+            className="btn btn-ghost intro-refresh-btn"
+            onClick={fetchIntroScreens}
             disabled={fetching}
             title="Refresh Intro Screens"
-            style={{ padding: "6px 12px", fontSize: "0.78rem" }}
           >
             <RefreshCw size={14} className={fetching ? "spin-icon" : ""} /> Refresh
           </button>
-          <button 
-            className="btn btn-primary" 
+          <button
+            className="btn btn-primary intro-create-btn"
             onClick={handleOpenAddModal}
-            style={{ padding: "6px 14px", fontSize: "0.78rem" }}
           >
-            <Plus size={14} /> Add Intro Screen
+            <Plus size={15} /> Add Intro Screen
           </button>
         </div>
       </div>
 
       {/* 3-Card Symmetrical KPI Grid */}
-      <div className="kpi-grid kpi-grid-3">
-        <div className="kpi-card">
+      <div className="kpi-grid kpi-grid-3 intro-kpi-grid">
+        <div className="kpi-card accent-indigo">
           <div className="kpi-header">
             <span className="kpi-label">Total Intro Screens</span>
             <div className="kpi-icon-badge icon-indigo">
@@ -337,7 +337,7 @@ export default function IntroScreensPage() {
           </div>
         </div>
 
-        <div className="kpi-card">
+        <div className="kpi-card accent-emerald">
           <div className="kpi-header">
             <span className="kpi-label">Sequence Steps</span>
             <div className="kpi-icon-badge icon-emerald">
@@ -350,7 +350,7 @@ export default function IntroScreensPage() {
           </div>
         </div>
 
-        <div className="kpi-card">
+        <div className="kpi-card accent-gold">
           <div className="kpi-header">
             <span className="kpi-label">Onboarding Module</span>
             <div className="kpi-icon-badge icon-amber">
@@ -367,10 +367,10 @@ export default function IntroScreensPage() {
       </div>
 
       {/* Main Content Box & Toolbar */}
-      <div className="content-box">
+      <div className="content-box intro-content-card">
         {/* Toolbar Row */}
-        <div className="search-row" style={{ justifyContent: "space-between", flexWrap: "wrap", gap: 12, marginBottom: 4 }}>
-          <div style={{ display: "flex", gap: 10, alignItems: "center", flex: 1, minWidth: "260px", flexWrap: "wrap" }}>
+        <div className="search-row intro-toolbar" style={{ justifyContent: "space-between", flexWrap: "wrap", gap: 12 }}>
+          <div className="intro-toolbar-left">
             {/* Search Input */}
             <div className="search-field" style={{ padding: "7px 12px" }}>
               <Search size={15} style={{ color: "var(--text-muted)" }} />

@@ -32,6 +32,7 @@ import {
 } from "../features/services/aiReel.service";
 
 import "./Dashboard.css";
+import "./AIReels.css";
 
 export default function AIReels() {
   const navigate = useNavigate();
@@ -237,33 +238,33 @@ export default function AIReels() {
   };
 
   return (
-    <div className="page-section">
-      {/* ── Page Header ── */}
-      <div className="pg-header">
-        <div>
-          <h1 className="pg-title">
-            <Film className="pg-title-icon" size={20} />
-            AI Reels Library
-          </h1>
-          <p className="pg-sub">
-            Manage vertical short reels, monitor performance metrics, and publish updates
-          </p>
+    <div className="page-section reels-page">
+      {/* ── Page Header (Hero Banner) ── */}
+      <div className="pg-header reels-hero-banner">
+        <div className="reels-hero-left">
+          <div className="reels-hero-icon">
+            <Film size={22} />
+          </div>
+          <div>
+            <h1 className="pg-title">AI Reels Library</h1>
+            <p className="pg-sub">
+              Manage vertical short reels, monitor performance metrics, and publish updates
+            </p>
+          </div>
         </div>
-        <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
+        <div className="reels-hero-actions">
           <button
-            className="btn btn-ghost"
+            className="btn btn-ghost reels-refresh-btn"
             onClick={fetchReels}
             disabled={loading}
             title="Refresh Reels List"
-            style={{ padding: "6px 12px", fontSize: "0.78rem", height: "auto" }}
           >
             <RefreshCw size={14} className={loading ? "spin-icon" : ""} />
             <span>Refresh</span>
           </button>
           <button
-            className="btn btn-primary"
+            className="btn btn-primary reels-create-btn"
             onClick={handleOpenCreate}
-            style={{ padding: "6px 14px", fontSize: "0.82rem", height: "auto" }}
           >
             <Plus size={15} />
             <span>Add AI Reel</span>
@@ -272,9 +273,9 @@ export default function AIReels() {
       </div>
 
       {/* ── Executive Symmetrical 4-Card KPI Grid ── */}
-      <div className="kpi-grid">
+      <div className="kpi-grid reels-kpi-grid">
         {/* Total Reels */}
-        <div className="kpi-card">
+        <div className="kpi-card accent-indigo">
           <div className="kpi-header">
             <span className="kpi-label">Total Reels</span>
             <div className="kpi-icon-badge icon-indigo">
@@ -290,7 +291,7 @@ export default function AIReels() {
         </div>
 
         {/* Published Reels */}
-        <div className="kpi-card">
+        <div className="kpi-card accent-emerald">
           <div className="kpi-header">
             <span className="kpi-label">Published Reels</span>
             <div className="kpi-icon-badge icon-emerald">
@@ -306,7 +307,7 @@ export default function AIReels() {
         </div>
 
         {/* Total Plays */}
-        <div className="kpi-card">
+        <div className="kpi-card accent-gold">
           <div className="kpi-header">
             <span className="kpi-label">Total Plays</span>
             <div className="kpi-icon-badge icon-amber">
@@ -322,7 +323,7 @@ export default function AIReels() {
         </div>
 
         {/* Total Interactions */}
-        <div className="kpi-card">
+        <div className="kpi-card accent-pink">
           <div className="kpi-header">
             <span className="kpi-label">Interactions</span>
             <div className="kpi-icon-badge icon-pink">
@@ -339,29 +340,12 @@ export default function AIReels() {
       </div>
 
       {/* ── Main Content Box ── */}
-      <div className="content-box">
+      <div className="content-box reels-content-card">
         {/* Toolbar: Search + Filter + Counter */}
-        <div
-          className="search-row"
-          style={{
-            justifyContent: "space-between",
-            flexWrap: "wrap",
-            gap: 12,
-            marginBottom: 4,
-          }}
-        >
-          <div
-            style={{
-              display: "flex",
-              gap: 10,
-              alignItems: "center",
-              flex: 1,
-              minWidth: "260px",
-              flexWrap: "wrap",
-            }}
-          >
+        <div className="reels-toolbar">
+          <div className="reels-filters-group">
             {/* Search Input */}
-            <div className="search-field" style={{ padding: "7px 12px" }}>
+            <div className="search-field reels-search-field">
               <Search size={15} style={{ color: "var(--text-muted)" }} />
               <input
                 type="text"
@@ -420,14 +404,8 @@ export default function AIReels() {
           </div>
 
           {/* Right Counter */}
-          <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-            <span
-              style={{
-                fontSize: "0.8rem",
-                color: "var(--text-muted)",
-                fontWeight: 500,
-              }}
-            >
+          <div className="reels-count-chip">
+            <span>
               Showing{" "}
               <strong style={{ color: "var(--text)" }}>
                 {filteredReels.length}
@@ -518,7 +496,7 @@ export default function AIReels() {
           </div>
         ) : (
           <>
-            <div className="tbl-wrap">
+            <div className="tbl-wrap reels-desktop-table">
               <table className="tbl">
                 <thead>
                   <tr>
@@ -555,34 +533,12 @@ export default function AIReels() {
 
                         {/* Reel Vertical Poster Thumbnail */}
                         <td>
-                          <div
-                            style={{
-                              position: "relative",
-                              width: "48px",
-                              height: "72px",
-                              borderRadius: "7px",
-                              overflow: "hidden",
-                              background: "var(--bg3)",
-                              border: "1px solid var(--border)",
-                              display: "flex",
-                              alignItems: "center",
-                              justifyContent: "center",
-                              flexShrink: 0,
-                            }}
-                          >
+                          <div className="reels-poster-thumb">
                             <Film size={18} style={{ color: "var(--text-muted)", opacity: 0.6 }} />
                             {thumbUrl && (
                               <img
                                 src={thumbUrl}
                                 alt={reel.title || "AI Reel"}
-                                style={{
-                                  position: "absolute",
-                                  top: 0,
-                                  left: 0,
-                                  width: "100%",
-                                  height: "100%",
-                                  objectFit: "cover",
-                                }}
                                 onError={(e) => {
                                   e.currentTarget.style.display = "none";
                                 }}
@@ -754,6 +710,98 @@ export default function AIReels() {
               </table>
             </div>
 
+            {/* Mobile Card List (Shown on <= 768px) */}
+            <div className="reels-mobile-list">
+              {paginatedReels.map((reel, idx) => {
+                const thumbUrl = reel.thumbnail || reel.thumbnailUrl;
+                const isPublished = reel.isPublished !== false;
+
+                return (
+                  <div key={reel._id || idx} className="reels-mobile-card">
+                    <div className="reels-mobile-top">
+                      <div className="reels-poster-thumb">
+                        <Film size={18} style={{ color: "var(--text-muted)", opacity: 0.6 }} />
+                        {thumbUrl && (
+                          <img
+                            src={thumbUrl}
+                            alt={reel.title || "AI Reel"}
+                            onError={(e) => {
+                              e.currentTarget.style.display = "none";
+                            }}
+                          />
+                        )}
+                      </div>
+                      <div className="reels-mobile-info">
+                        <div className="reels-mobile-title-row">
+                          <span className="reels-mobile-title">{reel.title || "Untitled Reel"}</span>
+                          <span className={`badge ${isPublished ? "badge-pub" : "badge-draft"}`}>
+                            {isPublished ? "Published" : "Draft"}
+                          </span>
+                        </div>
+                        <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
+                          {reel.duration && (
+                            <span className="reels-duration-chip">
+                              <Clock size={10} /> {reel.duration}
+                            </span>
+                          )}
+                          <span className="badge reels-priority-pill">P-{reel.priority || 0}</span>
+                        </div>
+                        <p className="reels-mobile-desc" style={{ margin: 0 }}>
+                          {reel.description || "No description provided."}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="reels-mobile-metrics">
+                      <div className="reels-mobile-metric-item">
+                        <span className="reels-mobile-metric-label">Views</span>
+                        <span style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
+                          <Eye size={12} style={{ color: "var(--text-muted)" }} />
+                          {Number(reel.views || 0).toLocaleString("en-IN")}
+                        </span>
+                      </div>
+                      <div className="reels-mobile-metric-item">
+                        <span className="reels-mobile-metric-label">Likes</span>
+                        <span style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
+                          <Heart size={12} style={{ color: "#FF0F8A" }} />
+                          {Number(reel.like || 0).toLocaleString("en-IN")}
+                        </span>
+                      </div>
+                      <div className="reels-mobile-metric-item">
+                        <span className="reels-mobile-metric-label">Shares</span>
+                        <span style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
+                          <Share2 size={12} style={{ color: "#3B82F6" }} />
+                          {Number(reel.shares || 0).toLocaleString("en-IN")}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="reels-mobile-footer">
+                      <span style={{ fontSize: "0.74rem", color: "var(--text-muted)", fontWeight: 600 }}>
+                        #{(page - 1) * limit + idx + 1} in Library
+                      </span>
+                      <div className="tbl-actions">
+                        <button
+                          className="icon-btn edit"
+                          onClick={() => handleOpenEdit(reel)}
+                          title="Edit Reel Details"
+                        >
+                          <Pencil size={13} />
+                        </button>
+                        <button
+                          className="icon-btn del"
+                          onClick={() => handleConfirmDelete(reel)}
+                          title="Delete Reel"
+                        >
+                          <Trash2 size={13} />
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
             {/* Symmetrical Pagination Controls */}
             {totalPages > 1 && (
               <div
@@ -821,7 +869,7 @@ export default function AIReels() {
           style={{ zIndex: 1000 }}
         >
           <div
-            className="user-profile-modal"
+            className="user-profile-modal reels-edit-modal"
             onClick={(e) => e.stopPropagation()}
             style={{
               maxWidth: 520,
@@ -932,7 +980,7 @@ export default function AIReels() {
               </div>
 
               {/* Duration & Priority Grid */}
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+              <div className="reels-modal-2col">
                 <div style={{ display: "flex", flexDirection: "column", gap: 5 }}>
                   <label style={{ fontSize: "0.78rem", fontWeight: 600, color: "var(--text-soft)" }}>
                     Duration (e.g. 0:15)
@@ -1251,13 +1299,11 @@ export default function AIReels() {
                 </button>
                 <button
                   type="submit"
-                  className="btn btn-primary"
+                  className="btn btn-primary reels-save-btn"
                   disabled={formLoading}
                   style={{
                     padding: "7px 18px",
-                    borderRadius: 8,
                     fontSize: "0.82rem",
-                    fontWeight: 600,
                     display: "flex",
                     alignItems: "center",
                     gap: 6,

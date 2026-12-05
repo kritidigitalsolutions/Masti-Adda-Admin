@@ -325,11 +325,28 @@ const Settings = () => {
 
   return (
     <div className="page-section settings-page">
-      {/* Header */}
-      <div className="pg-header settings-page-header">
-        <h1 className="pg-title">
-          <SettingsIcon size={26} className="pg-title-icon" /> Settings
-        </h1>
+      {/* Hero Header */}
+      <div className="settings-hero-header">
+        <div className="settings-hero-left">
+          <div className="settings-hero-icon">
+            <SettingsIcon size={24} />
+          </div>
+          <div>
+            <h1 className="settings-hero-title">Account & Security Settings</h1>
+            <p className="settings-hero-sub">
+              Manage your admin password, registered email address, and OTP verification security
+            </p>
+          </div>
+        </div>
+
+        <div className="settings-security-pills">
+          <span className="settings-sec-pill emerald">
+            <ShieldCheck size={14} /> OTP 2-Step Verified
+          </span>
+          <span className="settings-sec-pill gold">
+            <Key size={14} /> Admin Credentials
+          </span>
+        </div>
       </div>
 
       {/* Alerts */}
@@ -359,28 +376,30 @@ const Settings = () => {
         </div>
       )}
 
-      {/* 🔥 BOTH CARDS CONTAINER */}
-      <div className="form-card-container">
+      {/* Both Cards Grid */}
+      <div className="settings-cards-grid">
         {/* PASSWORD CARD */}
-        <div className={`form-card ${pwdOtpSent ? "otp-active-card" : ""}`}>
-          <div className="form-card-header">
-            <div className="card-header-title">
-              <div className="card-badge-icon">
+        <div className={`settings-card ${pwdOtpSent ? "otp-active-card" : ""}`}>
+          <div className="settings-card-header">
+            <div className="settings-card-title-wrap">
+              <div className="settings-card-icon">
                 <Lock size={20} />
               </div>
               <div>
                 <h3>Change Password</h3>
-                <p className="card-header-sub">Update your login security credentials</p>
+                <p className="settings-card-sub">Update your login security credentials</p>
               </div>
             </div>
-            <span className="step-pill">
-              {pwdOtpSent ? "Step 2 of 2: OTP Verification" : "Step 1 of 2: Details"}
+            <span className={`settings-step-pill ${pwdOtpSent ? "active-otp" : ""}`}>
+              <span className="settings-step-dot" />
+              {pwdOtpSent ? "Step 2 of 2 • OTP" : "Step 1 of 2 • Details"}
             </span>
           </div>
 
           <form onSubmit={handleSubmit} className="settings-form">
             {!pwdOtpSent ? (
               <>
+                <div className="settings-form-fields">
                 <div className="form-field">
                   <label className="form-label">Old Password</label>
                   <div className="password-input-container">
@@ -433,14 +452,17 @@ const Settings = () => {
                   {/* Password Strength Indicator */}
                   {form.newPassword && (
                     <div className="pwd-strength-container">
-                      <div className="pwd-strength-bar">
-                        <div
-                          className="pwd-strength-fill"
-                          style={{
-                            width: `${pwdStrength.percent}%`,
-                            backgroundColor: pwdStrength.color,
-                          }}
-                        />
+                      <div className="pwd-strength-segments">
+                        {[1, 2, 3].map((lvl) => (
+                          <div
+                            key={lvl}
+                            className="pwd-strength-seg"
+                            style={{
+                              backgroundColor:
+                                pwdStrength.score >= lvl ? pwdStrength.color : undefined,
+                            }}
+                          />
+                        ))}
                       </div>
                       <span className="pwd-strength-label" style={{ color: pwdStrength.color }}>
                         {pwdStrength.label}
@@ -492,19 +514,22 @@ const Settings = () => {
                     </div>
                   )}
                 </div>
+                </div>
 
-                <button
-                  type="button"
-                  onClick={handleSendPwdOtp}
-                  className="btn btn-primary btn-lg settings-action-btn"
-                  disabled={loading}
-                >
-                  {loading ? (
-                    <><RefreshCw size={16} className="spin-icon" /> Sending...</>
-                  ) : (
-                    <><Send size={15} /> Get Verification Code</>
-                  )}
-                </button>
+                <div className="settings-card-footer">
+                  <button
+                    type="button"
+                    onClick={handleSendPwdOtp}
+                    className="settings-action-btn"
+                    disabled={loading}
+                  >
+                    {loading ? (
+                      <><RefreshCw size={16} className="spin-icon" /> Sending Code...</>
+                    ) : (
+                      <><Send size={15} /> Get Verification Code</>
+                    )}
+                  </button>
+                </div>
               </>
             ) : (
               /* OTP PHASE */
@@ -541,86 +566,100 @@ const Settings = () => {
                   </button>
                 </div>
 
-                <button
-                  type="submit"
-                  className="btn btn-primary btn-lg settings-action-btn"
-                  disabled={loading || form.otp.length < 6}
-                >
-                  {loading ? (
-                    <><RefreshCw size={16} className="spin-icon" /> Updating...</>
-                  ) : (
-                    <><ShieldCheck size={15} /> Update Password</>
-                  )}
-                </button>
+                <div className="settings-card-footer">
+                  <button
+                    type="submit"
+                    className="settings-action-btn"
+                    disabled={loading || form.otp.length < 6}
+                  >
+                    {loading ? (
+                      <><RefreshCw size={16} className="spin-icon" /> Updating Password...</>
+                    ) : (
+                      <><ShieldCheck size={16} /> Update Password</>
+                    )}
+                  </button>
+                </div>
               </div>
             )}
           </form>
         </div>
 
         {/* EMAIL CARD */}
-        <div className={`form-card ${otpSent ? "otp-active-card" : ""}`}>
-          <div className="form-card-header">
-            <div className="card-header-title">
-              <div className="card-badge-icon">
+        <div className={`settings-card email-card ${otpSent ? "otp-active-card" : ""}`}>
+          <div className="settings-card-header">
+            <div className="settings-card-title-wrap">
+              <div className="settings-card-icon email-accent">
                 <Mail size={20} />
               </div>
               <div>
                 <h3>Change Email</h3>
-                <p className="card-header-sub">Update registered admin email address</p>
+                <p className="settings-card-sub">Update registered admin email address</p>
               </div>
             </div>
-            <span className="step-pill">
-              {otpSent ? "Step 2 of 2: OTP Verification" : "Step 1 of 2: Details"}
+            <span className={`settings-step-pill ${otpSent ? "active-otp" : ""}`}>
+              <span className="settings-step-dot" />
+              {otpSent ? "Step 2 of 2 • OTP" : "Step 1 of 2 • Details"}
             </span>
           </div>
 
           <form onSubmit={handleUpdateEmail} className="settings-form">
             {!otpSent ? (
               <>
-                <div className="form-field">
-                  <label className="form-label">Current Admin Email</label>
-                  <div className="password-input-container">
-                    <AtSign size={18} className="input-leading-icon" />
-                    <input
-                      type="email"
-                      name="oldEmail"
-                      placeholder="Enter current email address"
-                      value={emailForm.oldEmail}
-                      onChange={handleEmailChange}
-                      onKeyDown={handleKeyDownEmail}
-                      className="form-input-styled with-icons"
-                    />
+                <div className="settings-form-fields">
+                  <div className="form-field">
+                    <label className="form-label">Current Admin Email</label>
+                    <div className="password-input-container">
+                      <AtSign size={18} className="input-leading-icon" />
+                      <input
+                        type="email"
+                        name="oldEmail"
+                        placeholder="Enter current email address"
+                        value={emailForm.oldEmail}
+                        onChange={handleEmailChange}
+                        onKeyDown={handleKeyDownEmail}
+                        className="form-input-styled with-icons"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="form-field">
+                    <label className="form-label">New Admin Email</label>
+                    <div className="password-input-container">
+                      <Mail size={18} className="input-leading-icon" />
+                      <input
+                        type="email"
+                        name="newEmail"
+                        placeholder="Enter new email address"
+                        value={emailForm.newEmail}
+                        onChange={handleEmailChange}
+                        onKeyDown={handleKeyDownEmail}
+                        className="form-input-styled with-icons"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="settings-note-box">
+                    <ShieldCheck size={16} />
+                    <span>
+                      A 6-digit OTP verification code will be sent to your registered admin email before applying this change.
+                    </span>
                   </div>
                 </div>
 
-                <div className="form-field">
-                  <label className="form-label">New Admin Email</label>
-                  <div className="password-input-container">
-                    <Mail size={18} className="input-leading-icon" />
-                    <input
-                      type="email"
-                      name="newEmail"
-                      placeholder="Enter new email address"
-                      value={emailForm.newEmail}
-                      onChange={handleEmailChange}
-                      onKeyDown={handleKeyDownEmail}
-                      className="form-input-styled with-icons"
-                    />
-                  </div>
+                <div className="settings-card-footer">
+                  <button
+                    type="button"
+                    onClick={handleSendOtp}
+                    className="settings-action-btn"
+                    disabled={emailLoading}
+                  >
+                    {emailLoading ? (
+                      <><RefreshCw size={16} className="spin-icon" /> Sending Code...</>
+                    ) : (
+                      <><Send size={15} /> Get Verification Code</>
+                    )}
+                  </button>
                 </div>
-
-                <button
-                  type="button"
-                  onClick={handleSendOtp}
-                  className="btn btn-primary btn-lg settings-action-btn"
-                  disabled={emailLoading}
-                >
-                  {emailLoading ? (
-                    <><RefreshCw size={16} className="spin-icon" /> Sending...</>
-                  ) : (
-                    <><Send size={15} /> Get Verification Code</>
-                  )}
-                </button>
               </>
             ) : (
               /* EMAIL OTP PHASE */
@@ -657,17 +696,19 @@ const Settings = () => {
                   </button>
                 </div>
 
-                <button
-                  type="submit"
-                  className="btn btn-primary btn-lg settings-action-btn"
-                  disabled={emailLoading || emailForm.otp.length < 6}
-                >
-                  {emailLoading ? (
-                    <><RefreshCw size={16} className="spin-icon" /> Updating...</>
-                  ) : (
-                    <><ShieldCheck size={15} /> Update Email</>
-                  )}
-                </button>
+                <div className="settings-card-footer">
+                  <button
+                    type="submit"
+                    className="settings-action-btn"
+                    disabled={emailLoading || emailForm.otp.length < 6}
+                  >
+                    {emailLoading ? (
+                      <><RefreshCw size={16} className="spin-icon" /> Updating Email...</>
+                    ) : (
+                      <><ShieldCheck size={16} /> Update Email</>
+                    )}
+                  </button>
+                </div>
               </div>
             )}
           </form>

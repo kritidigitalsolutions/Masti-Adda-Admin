@@ -1025,42 +1025,42 @@ export default function Content() {
 
   /* ===================== RENDER ===================== */
   return (
-    <div className="page-section">
-      {/* Page Header */}
-      <div className="pg-header">
-        <div>
-          <h1 className="pg-title">
-            <Film className="pg-title-icon" size={20} />
-            Content Management
-          </h1>
-          <p className="pg-sub">View, filter, and manage platform movies, series, and microdramas</p>
+    <div className="page-section content-lib-page">
+      {/* Page Header (Hero Banner) */}
+      <div className="pg-header content-hero-banner">
+        <div className="content-hero-left">
+          <div className="content-hero-icon">
+            <Film size={22} />
+          </div>
+          <div>
+            <h1 className="pg-title">Content Management</h1>
+            <p className="pg-sub">View, filter, and manage platform movies, series, and microdramas</p>
+          </div>
         </div>
-        <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
+        <div className="content-hero-actions">
           <button
-            className="btn btn-primary"
-            onClick={() => navigate("/dashboard/add-content")}
-            style={{ padding: "7px 14px", fontSize: "0.82rem" }}
-          >
-            <Plus size={15} /> Add Content
-          </button>
-          <button
-            className="btn btn-ghost"
+            className="btn btn-ghost content-refresh-btn"
             onClick={() => {
               fetchData();
               fetchContentStats();
             }}
             disabled={loading}
             title="Refresh Content List"
-            style={{ padding: "7px 12px", fontSize: "0.78rem" }}
           >
             <RefreshCw size={14} className={loading ? "spin-icon" : ""} /> Refresh
+          </button>
+          <button
+            className="btn btn-primary content-create-btn"
+            onClick={() => navigate("/dashboard/add-content")}
+          >
+            <Plus size={15} /> Add Content
           </button>
         </div>
       </div>
 
       {/* 4-Card Symmetrical KPI Grid */}
-      <div className="kpi-grid kpi-grid-4">
-        <div className="kpi-card">
+      <div className="kpi-grid kpi-grid-4 content-kpi-grid">
+        <div className="kpi-card accent-gold">
           <div className="kpi-header">
             <span className="kpi-label">Total Catalog</span>
             <div className="kpi-icon-badge icon-amber">
@@ -1073,7 +1073,7 @@ export default function Content() {
           </div>
         </div>
 
-        <div className="kpi-card">
+        <div className="kpi-card accent-blue">
           <div className="kpi-header">
             <span className="kpi-label">Movies</span>
             <div className="kpi-icon-badge icon-blue">
@@ -1086,7 +1086,7 @@ export default function Content() {
           </div>
         </div>
 
-        <div className="kpi-card">
+        <div className="kpi-card accent-indigo">
           <div className="kpi-header">
             <span className="kpi-label">Series & Shows</span>
             <div className="kpi-icon-badge icon-indigo">
@@ -1099,7 +1099,7 @@ export default function Content() {
           </div>
         </div>
 
-        <div className="kpi-card">
+        <div className="kpi-card accent-emerald">
           <div className="kpi-header">
             <span className="kpi-label">Microdramas</span>
             <div className="kpi-icon-badge icon-emerald">
@@ -1114,9 +1114,10 @@ export default function Content() {
       </div>
 
       {/* Main Content Box & Toolbar */}
-      <div className="content-box">
-        {/* Toolbar Row */}
-        <div className="search-row" style={{ display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: 12, marginBottom: 12, alignItems: "center" }}>
+      <div className="content-box content-lib-card">
+        <div className="content-toolbar-box">
+          {/* Toolbar Row */}
+          <div className="search-row" style={{ display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: 12, marginBottom: 0, alignItems: "center" }}>
           {/* Category Segmented Switch */}
           <div className="segmented-switch">
             {[
@@ -1167,43 +1168,53 @@ export default function Content() {
           </div>
         </div>
 
-        {/* Rating / Audience Filter Chips */}
-        <div style={{ display: "flex", gap: 8, alignItems: "center", marginBottom: 16, flexWrap: "wrap" }}>
-          <span style={{ fontSize: "0.75rem", color: "var(--text-muted)", fontWeight: 600 }}>Rating Filter:</span>
-          {[
-            { key: "all", label: "All" },
-            { key: "non-adult", label: "Family Friendly" },
-            { key: "adult", label: "🔞 18+ Adult" },
-          ].map(({ key, label }) => {
-            const isActive = adultFilter === key;
-            return (
-              <button
-                key={key}
-                type="button"
-                onClick={() => setAdultFilter(key)}
-                className={`filter-chip ${isActive ? "active" : ""} ${key}`}
-              >
-                {label}
-              </button>
-            );
-          })}
-          {adultFilter === "adult" && (
-            <div style={{ display: "flex", alignItems: "center", gap: 8, marginLeft: 10 }}>
-              <label className="switch-container" title="Hide All 18+ Content">
-                <input
-                  type="checkbox"
-                  className="switch-input"
-                  checked={filteredDisplayData.length > 0 && filteredDisplayData.every(i => i.isHide)}
-                  disabled={bulkHiding || filteredDisplayData.length === 0}
-                  onChange={e => handleBulkHideAdult(e.target.checked)}
-                />
-                <span className="switch-slider"></span>
-              </label>
-              <span style={{ fontSize: "0.8rem", fontWeight: 600, color: "var(--text-muted)" }}>
-                {bulkHiding ? "Updating..." : "Hide All 18+ Content"}
-              </span>
+          {/* Rating / Audience Segmented Switch */}
+          <div className="content-rating-row">
+            <span style={{ fontSize: "0.75rem", color: "var(--text-muted)", fontWeight: 600 }}>Rating Filter:</span>
+            <div className="segmented-switch content-rating-segmented">
+              {[
+                { key: "all", label: "All" },
+                { key: "non-adult", label: "Family Friendly" },
+                { key: "adult", label: "🔞 18+ Adult" },
+              ].map(({ key, label }) => {
+                const isActive = adultFilter === key;
+                return (
+                  <button
+                    key={key}
+                    type="button"
+                    onClick={() => setAdultFilter(key)}
+                    className={`segmented-switch-btn ${isActive ? "active" : ""}`}
+                  >
+                    {isActive && (
+                      <motion.div
+                        layoutId="activeRatingFilterPill"
+                        className="segmented-switch-active-bg"
+                        transition={{ type: "spring", stiffness: 450, damping: 32 }}
+                      />
+                    )}
+                    <span className="segmented-switch-btn-text">{label}</span>
+                  </button>
+                );
+              })}
             </div>
-          )}
+            {adultFilter === "adult" && (
+              <div style={{ display: "flex", alignItems: "center", gap: 8, marginLeft: 10 }}>
+                <label className="switch-container" title="Hide All 18+ Content">
+                  <input
+                    type="checkbox"
+                    className="switch-input"
+                    checked={filteredDisplayData.length > 0 && filteredDisplayData.every(i => i.isHide)}
+                    disabled={bulkHiding || filteredDisplayData.length === 0}
+                    onChange={e => handleBulkHideAdult(e.target.checked)}
+                  />
+                  <span className="switch-slider"></span>
+                </label>
+                <span style={{ fontSize: "0.8rem", fontWeight: 600, color: "var(--text-muted)" }}>
+                  {bulkHiding ? "Updating..." : "Hide All 18+ Content"}
+                </span>
+              </div>
+            )}
+          </div>
         </div>
 
         {/* Search status */}

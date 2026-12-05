@@ -170,20 +170,13 @@ export default function SeasonSection({
       className="season-block"
       style={{ marginBottom: 18 }}
     >
-      <div
-        className="season-header"
-        style={{
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-          marginBottom: 12,
-        }}
-      >
+      <div className="season-header season-header-row">
         <div
           style={{
             display: "flex",
             alignItems: "center",
             gap: 12,
+            flexWrap: "wrap",
           }}
         >
           <strong>
@@ -195,12 +188,7 @@ export default function SeasonSection({
           </span>
         </div>
 
-        <div
-          style={{
-            display: "flex",
-            gap: 8,
-          }}
-        >
+        <div className="season-header-actions">
           <button
             type="button"
             className="btn btn-primary"

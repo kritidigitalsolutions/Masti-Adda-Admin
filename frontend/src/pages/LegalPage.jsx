@@ -1,4 +1,5 @@
 import { useEffect, useState, useCallback } from "react";
+import { motion } from "framer-motion";
 import {
   FileText,
   Eye,
@@ -200,14 +201,18 @@ export default function LegalPage() {
 
       {/* ── Page Header Banner ── */}
       <div className="pg-header legal-header-banner">
-        <div>
-          <h1 className="pg-title">
-            <span className="pg-title-icon legal-title-icon">
-              <Scale size={22} />
-            </span>
-            Legal & Compliance Hub
-          </h1>
-          <p className="pg-sub">Manage platform policies, terms of service, refund rules, and legal disclosures</p>
+        <div className="legal-hero-left">
+          <span className="pg-title-icon legal-title-icon">
+            <Scale size={24} />
+          </span>
+          <div>
+            <h1 className="pg-title" style={{ margin: 0 }}>
+              Legal & Compliance Hub
+            </h1>
+            <p className="pg-sub" style={{ marginTop: 4 }}>
+              Manage platform policies, terms of service, refund rules, and legal disclosures
+            </p>
+          </div>
         </div>
 
         <div className="legal-stats-row">
@@ -248,17 +253,29 @@ export default function LegalPage() {
           )}
         </div>
 
-        <div className="legal-filter-pills">
-          {["ALL", ...Object.keys(DOC_TYPES)].map((t) => (
-            <button
-              key={t}
-              type="button"
-              className={`legal-filter-pill ${typeFilter === t ? "active" : ""}`}
-              onClick={() => setTypeFilter(t)}
-            >
-              {t === "ALL" ? "All Documents" : (DOC_TYPES[t]?.label || t)}
-            </button>
-          ))}
+        <div className="segmented-switch legal-type-switch">
+          {["ALL", ...Object.keys(DOC_TYPES)].map((t) => {
+            const isActive = typeFilter === t;
+            return (
+              <button
+                key={t}
+                type="button"
+                className={`segmented-switch-btn ${isActive ? "active" : ""}`}
+                onClick={() => setTypeFilter(t)}
+              >
+                {isActive && (
+                  <motion.div
+                    layoutId="activeLegalDocTypePill"
+                    className="segmented-switch-active-bg"
+                    transition={{ type: "spring", stiffness: 450, damping: 32 }}
+                  />
+                )}
+                <span className="segmented-switch-btn-text">
+                  {t === "ALL" ? "All Documents" : (DOC_TYPES[t]?.label || t)}
+                </span>
+              </button>
+            );
+          })}
         </div>
 
         <button type="button" className="legal-add-btn" onClick={openCreateModal}>
@@ -299,13 +316,21 @@ export default function LegalPage() {
             const IconComp = typeMeta.icon;
 
             return (
-              <div key={doc._id || doc.type} className="legal-card">
+              <div
+                key={doc._id || doc.type}
+                className="legal-card"
+                style={{ "--doc-accent": typeMeta.color }}
+              >
                 <div>
                   <div className="legal-card-header">
                     <div className="legal-card-title-wrap">
                       <div
                         className="legal-card-icon-box"
-                        style={{ background: typeMeta.bg, color: typeMeta.color }}
+                        style={{
+                          background: typeMeta.bg,
+                          color: typeMeta.color,
+                          border: `1px solid ${typeMeta.border}`
+                        }}
                       >
                         <IconComp size={18} />
                       </div>

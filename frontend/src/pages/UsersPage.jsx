@@ -12,6 +12,7 @@ import { jsPDF } from "jspdf";
 import autoTable from "jspdf-autotable";
 import { getInitialsAvatar } from "../utils/avatar";
 import "./Dashboard.css";
+import "./UsersPage.css";
 
 export default function UsersPage() {
   const [users, setUsers] = useState([]);
@@ -350,30 +351,31 @@ export default function UsersPage() {
   };
 
   return (
-    <div className="page-section">
-      {/* Page Header */}
-      <div className="pg-header">
-        <div>
-          <h1 className="pg-title">
-            <Users className="pg-title-icon" size={20} /> 
-            User Management
-          </h1>
-          <p className="pg-sub">View, filter, and manage platform user accounts</p>
+    <div className="page-section users-page">
+      {/* Page Header (Hero Banner) */}
+      <div className="pg-header users-hero-banner">
+        <div className="users-hero-left">
+          <div className="users-hero-icon">
+            <Users size={22} />
+          </div>
+          <div>
+            <h1 className="pg-title">User Management</h1>
+            <p className="pg-sub">View, filter, and manage platform user accounts</p>
+          </div>
         </div>
-        <button 
-          className="btn btn-ghost"
+        <button
+          className="btn btn-ghost users-refresh-btn"
           onClick={() => fetchUsers(page, debouncedSearch)}
           disabled={loading}
           title="Refresh Users List"
-          style={{ padding: "6px 12px", fontSize: "0.78rem", height: "auto" }}
         >
           <RefreshCw size={14} className={loading ? "spin-icon" : ""} /> Refresh
         </button>
       </div>
 
       {/* 3-Card Symmetrical KPI Grid */}
-      <div className="kpi-grid kpi-grid-3">
-        <div className="kpi-card">
+      <div className="kpi-grid kpi-grid-3 users-kpi-grid">
+        <div className="kpi-card accent-gold">
           <div className="kpi-header">
             <span className="kpi-label">Total Registered</span>
             <div className="kpi-icon-badge icon-amber">
@@ -386,7 +388,7 @@ export default function UsersPage() {
           </div>
         </div>
 
-        <div className="kpi-card">
+        <div className="kpi-card accent-emerald">
           <div className="kpi-header">
             <span className="kpi-label">Active Users</span>
             <div className="kpi-icon-badge icon-emerald">
@@ -399,7 +401,7 @@ export default function UsersPage() {
           </div>
         </div>
 
-        <div className="kpi-card">
+        <div className="kpi-card accent-rose">
           <div className="kpi-header">
             <span className="kpi-label">Blocked Accounts</span>
             <div className="kpi-icon-badge icon-pink">
@@ -414,13 +416,13 @@ export default function UsersPage() {
       </div>
 
       {/* Main Content Box & Toolbar */}
-      <div className="content-box">
+      <div className="content-box users-content-card">
         {/* Toolbar Row */}
-        <div className="search-row" style={{ justifyContent: "space-between", flexWrap: "wrap", gap: 12, marginBottom: 4 }}>
-          <div style={{ display: "flex", gap: 10, alignItems: "center", flex: 1, minWidth: "260px", flexWrap: "wrap" }}>
+        <div className="search-row users-toolbar">
+          <div className="users-toolbar-left">
             {/* Search Input */}
-            <div className="search-field" style={{ padding: "7px 12px" }}>
-              <Search size={15} style={{ color: "var(--text-muted)" }} />
+            <div className="search-field users-search-field">
+              <Search size={15} style={{ color: "var(--text-muted)", flexShrink: 0 }} />
               <input 
                 placeholder="Search by name, email or phone..." 
                 value={search}
@@ -430,7 +432,7 @@ export default function UsersPage() {
             </div>
             
             {/* Subscription Filter Segmented Toggle Switch */}
-            <div className="segmented-switch">
+            <div className="segmented-switch users-sub-switch">
               {[
                 { value: "", label: "All Users" },
                 { value: "subscribed", label: "Subscribed" },
@@ -456,29 +458,27 @@ export default function UsersPage() {
           </div>
 
           {/* Export & Actions Group */}
-          <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+          <div className="users-export-group">
             {selectedUserIds.size > 0 && (
-              <span style={{ fontSize: "0.8rem", color: "var(--text-muted)", marginRight: 4, fontWeight: 500 }}>
+              <span className="users-selected-count">
                 <strong style={{ color: "var(--primary)" }}>{selectedUserIds.size}</strong> selected
               </span>
             )}
             <button
               onClick={handleExportExcel}
-              className="btn btn-ghost"
-              style={{ fontSize: "0.78rem", padding: "5px 12px", height: "auto" }}
+              className="users-export-btn excel"
               title={selectedUserIds.size > 0 ? "Export selected users to Excel" : "Export current page users to Excel"}
             >
-              <FileSpreadsheet size={15} style={{ color: "#10b981" }} />
-              {selectedUserIds.size > 0 ? "Export Selected" : "Export Excel"}
+              <FileSpreadsheet size={15} />
+              <span>{selectedUserIds.size > 0 ? "Export Selected" : "Excel"}</span>
             </button>
             <button
               onClick={handleExportPDF}
-              className="btn btn-ghost"
-              style={{ fontSize: "0.78rem", padding: "5px 12px", height: "auto" }}
+              className="users-export-btn pdf"
               title={selectedUserIds.size > 0 ? "Export selected users to PDF" : "Export current page users to PDF"}
             >
-              <FileText size={15} style={{ color: "#FF0F8A" }} />
-              Export PDF
+              <FileText size={15} />
+              <span>PDF</span>
             </button>
           </div>
         </div>
@@ -491,7 +491,7 @@ export default function UsersPage() {
           </div>
         ) : (
           <>
-            <div className="tbl-wrap">
+            <div className="tbl-wrap users-desktop-table">
               <table className="tbl">
                 <thead>
                   <tr>
@@ -650,26 +650,170 @@ export default function UsersPage() {
               </table>
             </div>
 
+            {/* Mobile Card List View */}
+            <div className="users-mobile-list">
+              {users.length === 0 ? (
+                <div className="empty-state" style={{ padding: "32px 12px" }}>
+                  <User size={28} style={{ color: "var(--text-muted)", opacity: 0.5, marginBottom: 6 }} />
+                  <p style={{ fontSize: "0.85rem" }}>No user accounts found matching criteria</p>
+                </div>
+              ) : (
+                <>
+                  <div className="users-mobile-select-bar">
+                    <label className="users-mobile-select-label">
+                      <input
+                        type="checkbox"
+                        className="users-mobile-checkbox"
+                        checked={isAllSelected}
+                        onChange={handleToggleSelectAll}
+                      />
+                      <span>Select All ({users.length})</span>
+                    </label>
+                    {selectedUserIds.size > 0 && (
+                      <span>
+                        <strong style={{ color: "var(--primary)" }}>{selectedUserIds.size}</strong> selected
+                      </span>
+                    )}
+                  </div>
+
+                  {users.map((u, i) => {
+                    const itemIndex = (page - 1) * limit + i + 1;
+                    const avatarSrc = u.profileImage || u.profilePic || u.avatar || u.photo;
+                    const fallbackAvatar = getInitialsAvatar(u.name || u.email || "User");
+                    const isSubscribed = u.plan && u.plan !== "Free";
+
+                    return (
+                      <div key={u._id || i} className="users-mobile-card">
+                        <div className="users-mobile-card-top">
+                          <div className="users-mobile-user-wrap">
+                            <input
+                              type="checkbox"
+                              className="users-mobile-checkbox"
+                              checked={selectedUserIds.has(u._id)}
+                              onChange={() => handleToggleSelectUser(u._id)}
+                            />
+                            <div className="u-avatar">
+                              <img
+                                src={avatarSrc ? getImageUrl(avatarSrc) : fallbackAvatar}
+                                alt={u.name || "User"}
+                                onError={(e) => {
+                                  e.target.onerror = null;
+                                  e.target.src = fallbackAvatar;
+                                }}
+                              />
+                            </div>
+                            <div className="users-mobile-user-meta">
+                              <h4 className="users-mobile-name">{u.name || "Unnamed User"}</h4>
+                              <div className="users-mobile-contact">{u.email || "—"}</div>
+                              {u.phone && <div className="users-mobile-phone">{u.phone}</div>}
+                            </div>
+                          </div>
+
+                          <span className={`badge ${u.status === "Blocked" ? "badge-blocked" : "badge-active"}`} style={{ flexShrink: 0 }}>
+                            {u.status === "Blocked" ? "Blocked" : "Active"}
+                          </span>
+                        </div>
+
+                        <div className="users-mobile-meta-row">
+                          <span className="badge" style={{
+                            background: isSubscribed ? "rgba(255, 94, 30, 0.14)" : "var(--bg3)",
+                            color: isSubscribed ? (document.body.classList.contains("light") ? "#ea580c" : "#FF5E1E") : "var(--text-muted)",
+                            border: "1px solid " + (isSubscribed ? "rgba(255, 94, 30, 0.4)" : "var(--border)"),
+                            padding: "2px 6px",
+                            borderRadius: "4px",
+                            fontSize: "0.68rem",
+                            fontWeight: 700,
+                            textTransform: "uppercase"
+                          }}>
+                            {u.plan || "Free"}
+                          </span>
+                          <span className="badge" style={{
+                            background: "var(--bg3)",
+                            color: "var(--text-soft)",
+                            border: "1px solid var(--border)",
+                            textTransform: "uppercase",
+                            fontSize: "0.68rem",
+                            fontWeight: 600
+                          }}>
+                            {u.authProvider || "PHONE"}
+                          </span>
+                          <span className="users-mobile-joined">
+                            Joined {u.createdAt ? new Date(u.createdAt).toLocaleDateString("en-IN", { day: 'numeric', month: 'short', year: 'numeric' }) : "—"}
+                          </span>
+                        </div>
+
+                        <div className="users-mobile-card-foot">
+                          <span className="users-mobile-index">#{itemIndex}</span>
+                          <div className="users-mobile-actions">
+                            <button
+                              className="icon-btn view"
+                              onClick={() => setSelected(u)}
+                              title="View User Profile"
+                            >
+                              <Eye size={14} />
+                            </button>
+                            <button
+                              className="icon-btn edit"
+                              onClick={() => handleOpenEditModal(u)}
+                              title="Edit User Details"
+                            >
+                              <Pencil size={14} />
+                            </button>
+                            {u.status === "Blocked" ? (
+                              <button
+                                className="icon-btn view"
+                                onClick={() => handleToggleBlock(u)}
+                                title="Unblock User"
+                                style={{ color: "#10b981", borderColor: "rgba(16, 185, 129, 0.3)" }}
+                              >
+                                <Unlock size={14} />
+                              </button>
+                            ) : (
+                              <button
+                                className="icon-btn del"
+                                onClick={() => handleToggleBlock(u)}
+                                title="Block User"
+                                style={{ color: "#F43F5E", borderColor: "rgba(244, 63, 94, 0.3)" }}
+                              >
+                                <Lock size={14} />
+                              </button>
+                            )}
+                            <button
+                              className="icon-btn del"
+                              onClick={() => handleDelete(u._id, u.name)}
+                              title="Delete User Permanently"
+                            >
+                              <Trash2 size={14} />
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </>
+              )}
+            </div>
+
             {/* Symmetrical Pagination Controls */}
             {totalPages > 1 && (
-              <div className="pagination-bar" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: "12px", paddingTop: "10px", borderTop: "1px solid var(--border)" }}>
-                <span className="pagination-info" style={{ fontSize: "0.76rem", color: "var(--text-muted)", fontWeight: 500 }}>
+              <div className="pagination-bar users-pagination">
+                <span className="pagination-info users-pagination-info">
                   Showing page <strong style={{ color: "var(--text)" }}>{page}</strong> of {totalPages} ({totalUsers} total users)
                 </span>
-                <div className="pagination-btns" style={{ display: "flex", gap: "4px" }}>
+                <div className="pagination-btns users-pagination-btns">
                   <button 
-                    className="btn btn-ghost" 
+                    className="btn btn-ghost users-page-btn" 
                     onClick={() => setPage(p => Math.max(1, p - 1))} 
                     disabled={page === 1}
-                    style={{ opacity: page === 1 ? 0.4 : 1, cursor: page === 1 ? "not-allowed" : "pointer", padding: "4px 10px", fontSize: "0.76rem" }}
+                    style={{ opacity: page === 1 ? 0.4 : 1, cursor: page === 1 ? "not-allowed" : "pointer" }}
                   >
                     <ChevronLeft size={13} /> Previous
                   </button>
                   <button 
-                    className="btn btn-ghost" 
+                    className="btn btn-ghost users-page-btn" 
                     onClick={() => setPage(p => Math.min(totalPages, p + 1))} 
                     disabled={page === totalPages}
-                    style={{ opacity: page === totalPages ? 0.4 : 1, cursor: page === totalPages ? "not-allowed" : "pointer", padding: "4px 10px", fontSize: "0.76rem" }}
+                    style={{ opacity: page === totalPages ? 0.4 : 1, cursor: page === totalPages ? "not-allowed" : "pointer" }}
                   >
                     Next <ChevronRight size={13} />
                   </button>
@@ -851,7 +995,7 @@ export default function UsersPage() {
       {/* Enhanced Edit User Details Modal */}
       {editingUser && (
         <div className="modal-overlay" onClick={() => setEditingUser(null)}>
-          <div className="user-profile-modal" onClick={e => e.stopPropagation()} style={{ maxWidth: 510, padding: 24 }}>
+          <div className="user-profile-modal users-edit-modal" onClick={e => e.stopPropagation()}>
             {/* Header */}
             <div className="up-min-head" style={{ marginBottom: 12 }}>
               <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
@@ -951,7 +1095,7 @@ export default function UsersPage() {
 
               {/* Subscription Plan Selector */}
               <div style={{ display: "flex", flexDirection: "column", gap: 5 }}>
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                <div className="users-edit-plan-row">
                   <label style={{ fontSize: "0.78rem", fontWeight: 600, color: "var(--text-soft)", display: "flex", alignItems: "center", gap: 5 }}>
                     <Crown size={14} style={{ color: "var(--primary, #FF5E1E)" }} /> Subscription Plan
                   </label>
@@ -988,7 +1132,7 @@ export default function UsersPage() {
               </div>
 
               {/* Status & Auth Provider Grid */}
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+              <div className="users-edit-grid2">
                 <div style={{ display: "flex", flexDirection: "column", gap: 5 }}>
                   <label style={{ fontSize: "0.78rem", fontWeight: 600, color: "var(--text-soft)" }}>Account Status</label>
                   <select
@@ -1016,7 +1160,7 @@ export default function UsersPage() {
               </div>
 
               {/* Footer Actions */}
-              <div style={{ display: "flex", justifyContent: "flex-end", gap: 10, marginTop: 10, paddingTop: 14, borderTop: "1px solid var(--border)" }}>
+              <div className="users-edit-footer">
                 <button
                   type="button"
                   className="btn btn-ghost"

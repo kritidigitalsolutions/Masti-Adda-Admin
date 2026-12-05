@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { motion } from "framer-motion";
 import API from "../api/axios";
 import {
   Building2,
@@ -18,7 +19,9 @@ import {
   FileText,
   Hash,
   Map,
-  Building
+  Building,
+  X,
+  EyeOff
 } from "lucide-react";
 import "./Dashboard.css";
 import "./CompanyInfo.css";
@@ -144,32 +147,74 @@ export default function CompanyInfoPage() {
       <div className="ci-header">
         <div className="ci-header-main">
           <div className="ci-header-icon">
-            <Building2 size={26} />
+            <Building2 size={24} />
           </div>
           <div className="ci-title-group">
             <h1>Company & Contact Information</h1>
-            <p>Manage platform branding, contact info, office address, and map location coordinates</p>
+            <p>Manage platform branding, support contacts, office address, and map coordinates</p>
           </div>
         </div>
 
-        <div className={`ci-status-badge ${form.status === "published" ? "published" : "draft"}`}>
-          <span className="ci-status-dot"></span>
-          <span>{form.status === "published" ? "Published Live" : "Draft Mode"}</span>
+        <div className="ci-header-right">
+          <div className={`ci-status-badge ${form.status === "published" ? "published" : "draft"}`}>
+            <span className="ci-status-dot"></span>
+            <span>{form.status === "published" ? "Published Live" : "Draft Mode"}</span>
+          </div>
+        </div>
+      </div>
+
+      {/* ── Live Brand Identity Preview ── */}
+      <div className="ci-preview-strip">
+        <div className="ci-preview-top">
+          <div>
+            <div className="ci-preview-eyebrow">
+              <Sparkles size={12} /> Live App & Footer Preview
+            </div>
+            <h2 className="ci-preview-brand">{form.companyName || "Masti Adda OTT"}</h2>
+            {form.tagline && <p className="ci-preview-tagline">{form.tagline}</p>}
+          </div>
+        </div>
+
+        <div className="ci-preview-chips">
+          <span className="ci-preview-chip">
+            <Mail size={13} /> {form.supportEmail || "No support email"}
+          </span>
+          {form.supportPhone && (
+            <span className="ci-preview-chip">
+              <Phone size={13} /> {form.supportPhone}
+            </span>
+          )}
+          {(form.city || form.country) && (
+            <span className="ci-preview-chip">
+              <MapPin size={13} /> {[form.city, form.state, form.country].filter(Boolean).join(", ")}
+            </span>
+          )}
+          {form.copyrightText && (
+            <span className="ci-preview-chip">
+              <Copyright size={13} /> {form.copyrightText}
+            </span>
+          )}
         </div>
       </div>
 
       {/* ── Status Alerts ── */}
       {message && (
         <div className="ci-alert ci-alert-success">
-          <CheckCircle2 size={20} />
-          <span>{message}</span>
+          <CheckCircle2 size={20} style={{ flexShrink: 0 }} />
+          <span className="ci-alert-text">{message}</span>
+          <button type="button" className="ci-alert-close" onClick={() => setMessage("")} title="Dismiss">
+            <X size={16} />
+          </button>
         </div>
       )}
 
       {error && (
         <div className="ci-alert ci-alert-error">
-          <AlertCircle size={20} />
-          <span>{error}</span>
+          <AlertCircle size={20} style={{ flexShrink: 0 }} />
+          <span className="ci-alert-text">{error}</span>
+          <button type="button" className="ci-alert-close" onClick={() => setError("")} title="Dismiss">
+            <X size={16} />
+          </button>
         </div>
       )}
 
@@ -177,7 +222,7 @@ export default function CompanyInfoPage() {
       <form onSubmit={handleSubmit}>
         <div className="ci-form-grid">
           {/* Card 1: Branding & Contact Details */}
-          <div className="ci-card">
+          <div className="ci-card accent-gold">
             <div className="ci-card-header">
               <div className="ci-card-badge orange">
                 <Building2 size={18} />
@@ -244,17 +289,33 @@ export default function CompanyInfoPage() {
                 <label className="ci-label">
                   <span>Visibility Status</span>
                 </label>
-                <div className="ci-input-wrapper">
-                  <select
-                    className="ci-input-styled"
-                    name="status"
-                    value={form.status}
-                    onChange={handleChange}
-                  >
-                    <option value="published">Published (Visible on Web & App)</option>
-                    <option value="draft">Draft (Admin Only)</option>
-                  </select>
-                  <Globe size={16} className="ci-input-icon" />
+                <div className="segmented-switch ci-visibility-switch">
+                  {[
+                    { value: "published", label: "Published", icon: Globe },
+                    { value: "draft", label: "Draft Only", icon: EyeOff },
+                  ].map((opt) => {
+                    const IconComp = opt.icon;
+                    const isActive = form.status === opt.value;
+                    return (
+                      <button
+                        key={opt.value}
+                        type="button"
+                        className={`segmented-switch-btn ${isActive ? "active" : ""}`}
+                        onClick={() => setForm({ ...form, status: opt.value })}
+                      >
+                        {isActive && (
+                          <motion.div
+                            layoutId="companyInfoVisibilityPill"
+                            className="segmented-switch-active-bg"
+                            transition={{ type: "spring", stiffness: 450, damping: 32 }}
+                          />
+                        )}
+                        <span className="segmented-switch-btn-text" style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+                          <IconComp size={14} /> {opt.label}
+                        </span>
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
 
@@ -279,7 +340,7 @@ export default function CompanyInfoPage() {
           </div>
 
           {/* Card 2: Office Address & Maps */}
-          <div className="ci-card">
+          <div className="ci-card accent-blue">
             <div className="ci-card-header">
               <div className="ci-card-badge blue">
                 <MapPin size={18} />
@@ -445,7 +506,7 @@ export default function CompanyInfoPage() {
           </div>
 
           {/* Card 3: Footer & Copyright Metadata */}
-          <div className="ci-card">
+          <div className="ci-card accent-purple">
             <div className="ci-card-header">
               <div className="ci-card-badge purple">
                 <Copyright size={18} />
@@ -492,6 +553,11 @@ export default function CompanyInfoPage() {
 
             {/* Form Actions Footer */}
             <div className="ci-actions-bar">
+              <span className="ci-actions-note">
+                {form.status === "published"
+                  ? "Changes will reflect live on website and mobile app footers."
+                  : "Currently in Draft mode — hidden from public apps."}
+              </span>
               <button
                 className="ci-btn-save"
                 type="submit"

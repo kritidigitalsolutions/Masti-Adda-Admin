@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
+import { AnimatePresence, motion as Motion } from "framer-motion";
 import {
   Search,
   Bell,
@@ -35,7 +36,8 @@ import {
   Crown,
   ShieldCheck,
   Copy,
-  Check
+  Check,
+  CheckCheck
 } from "lucide-react";
 import "./Topbar.css";
 import API from "../api/axios";
@@ -86,7 +88,21 @@ const ADMIN_PAGES_AND_ACTIONS = [
   { title: "Settings", subtitle: "System configurations & admin settings", link: "/dashboard/settings", type: "Page", icon: Settings, keywords: ["settings", "config", "admin settings", "system"] },
 ];
 
-export default function Topbar({ theme, toggleTheme, toggleSidebar, isCollapsed, toggleCollapse }) {
+const formatNotifTime = (dateValue) => {
+  const date = new Date(dateValue || Date.now());
+  const diffSec = Math.max(0, Math.floor((Date.now() - date.getTime()) / 1000));
+  if (diffSec < 60) return "Just now";
+  if (diffSec < 3600) return `${Math.floor(diffSec / 60)}m ago`;
+  if (diffSec < 86400) return `${Math.floor(diffSec / 3600)}h ago`;
+  if (diffSec < 604800) return `${Math.floor(diffSec / 86400)}d ago`;
+  return date.toLocaleDateString("en-IN", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+  });
+};
+
+export default function Topbar({ theme, toggleTheme, toggleSidebar, toggleCollapse }) {
   const navigate = useNavigate();
   const [adminName, setAdminName] = useState("Admin");
   const [adminData, setAdminData] = useState(null);
@@ -104,6 +120,8 @@ export default function Topbar({ theme, toggleTheme, toggleSidebar, isCollapsed,
   const [notifList, setNotifList] = useState([]);
   const [notifOpen, setNotifOpen] = useState(false);
   const [notifLoading, setNotifLoading] = useState(false);
+  const [notifFilter, setNotifFilter] = useState("unread");
+  const [markingAllRead, setMarkingAllRead] = useState(false);
   const notifRef = useRef(null);
 
   // Dropdown + Modal states
@@ -157,6 +175,27 @@ export default function Topbar({ theme, toggleTheme, toggleSidebar, isCollapsed,
       console.error("Failed to mark as read", err);
     }
   };
+
+  const markAllAsRead = async () => {
+    const unreadItems = notifList.filter((n) => !n.isRead);
+    if (!unreadItems.length || markingAllRead) return;
+    try {
+      setMarkingAllRead(true);
+      await Promise.allSettled(
+        unreadItems.map((n) => API.patch(`/admin/notifications/${n._id}/read`))
+      );
+      setNotifList((prev) => prev.map((n) => ({ ...n, isRead: true })));
+      setNotifCount(0);
+    } catch (err) {
+      console.error("Failed to mark all notifications as read", err);
+    } finally {
+      setMarkingAllRead(false);
+    }
+  };
+
+  const displayedNotifs = (
+    notifFilter === "unread" ? notifList.filter((n) => !n.isRead) : notifList
+  ).slice(0, 8);
 
   // ================= OMNI-SEARCH HANDLER =================
   const executeSearch = useCallback(async (query) => {
@@ -434,8 +473,10 @@ export default function Topbar({ theme, toggleTheme, toggleSidebar, isCollapsed,
           {/* ── Notification Bell ── */}
           <div className="notif-bell-wrap" ref={notifRef}>
             <button
+              type="button"
               className={`action-btn notif-btn ${notifOpen ? "notif-btn-active" : ""}`}
               title="Notifications"
+              aria-expanded={notifOpen}
               onClick={() => setNotifOpen((o) => !o)}
             >
               <Bell size={19} />
@@ -447,68 +488,135 @@ export default function Topbar({ theme, toggleTheme, toggleSidebar, isCollapsed,
             </button>
 
             {/* ── Dropdown panel ── */}
-            {notifOpen && (
-              <div className="notif-panel">
-                {/* Header */}
-                <div className="notif-panel-head">
-                  <div className="notif-panel-head-left">
-                    <span className="notif-panel-icon-box">
-                      <Bell size={15} />
-                    </span>
-                    <span className="notif-panel-title">Notifications</span>
-                    {notifCount > 0 && (
-                      <span className="notif-panel-count">{notifCount} new</span>
-                    )}
-                  </div>
-                  <button
-                    className="notif-panel-close"
-                    onClick={() => setNotifOpen(false)}
-                    title="Close"
-                  >
-                    <X size={15} />
-                  </button>
-                </div>
-
-                {/* Body */}
-                <div className="notif-panel-body">
-                  {notifLoading ? (
-                    <div className="notif-panel-empty">
-                      <span className="notif-spin-icon"><Clock size={20} /></span>
-                      <p>Fetching notifications...</p>
-                    </div>
-                  ) : notifList.filter(n => !n.isRead).length === 0 ? (
-                    <div className="notif-panel-empty">
-                      <div className="notif-empty-bell-icon">
-                        <Bell size={26} />
+            <AnimatePresence>
+              {notifOpen && (
+                <Motion.div
+                  className="notif-panel"
+                  initial={{ opacity: 0, y: -10, scale: 0.96 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  exit={{ opacity: 0, y: -8, scale: 0.97 }}
+                  transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+                >
+                  {/* Header */}
+                  <div className="notif-panel-head">
+                    <div className="notif-panel-head-left">
+                      <span className="notif-panel-icon-box">
+                        <Bell size={15} />
+                      </span>
+                      <div className="notif-panel-head-title-wrap">
+                        <span className="notif-panel-title">Notifications</span>
+                        {notifCount > 0 && (
+                          <span className="notif-panel-count">{notifCount} new</span>
+                        )}
                       </div>
-                      <p className="notif-empty-title">All caught up!</p>
-                      <p className="notif-empty-sub">No unread notifications at this time.</p>
                     </div>
-                  ) : (
-                    notifList
-                      .filter((n) => !n.isRead)
-                      .slice(0, 6)
-                      .map((n) => {
+
+                    <div className="notif-panel-head-actions">
+                      {notifCount > 0 && (
+                        <button
+                          type="button"
+                          className="notif-mark-all-btn"
+                          onClick={markAllAsRead}
+                          disabled={markingAllRead}
+                          title="Mark all as read"
+                        >
+                          {markingAllRead ? (
+                            <Loader2 size={13} className="search-spin" />
+                          ) : (
+                            <CheckCheck size={13} />
+                          )}
+                          <span>Mark all read</span>
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        className="notif-panel-close"
+                        onClick={() => setNotifOpen(false)}
+                        title="Close"
+                      >
+                        <X size={15} />
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Quick Filter Switch */}
+                  <div className="notif-panel-filter-bar">
+                    <div className="segmented-switch notif-popup-switch" role="tablist" aria-label="Notification filter">
+                      {[
+                        { id: "unread", label: `Unread (${notifCount})` },
+                        { id: "all", label: `All (${notifList.length})` },
+                      ].map((tab) => {
+                        const isActive = notifFilter === tab.id;
+                        return (
+                          <button
+                            key={tab.id}
+                            type="button"
+                            role="tab"
+                            aria-selected={isActive}
+                            className={`segmented-switch-btn notif-popup-switch-btn ${isActive ? "active" : ""}`}
+                            onClick={() => setNotifFilter(tab.id)}
+                          >
+                            {isActive && (
+                              <Motion.div
+                                layoutId="notifPopupFilterPill"
+                                className="segmented-switch-active-bg"
+                                transition={{ type: "spring", stiffness: 460, damping: 34 }}
+                              />
+                            )}
+                            <span className="segmented-switch-label">{tab.label}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {/* Body */}
+                  <div className="notif-panel-body">
+                    {notifLoading ? (
+                      <div className="notif-panel-empty">
+                        <span className="notif-spin-icon"><Clock size={20} /></span>
+                        <p className="notif-empty-title">Loading updates...</p>
+                        <p className="notif-empty-sub">Syncing latest system & user alerts.</p>
+                      </div>
+                    ) : displayedNotifs.length === 0 ? (
+                      <div className="notif-panel-empty">
+                        <div className="notif-empty-bell-icon">
+                          {notifFilter === "unread" ? <CheckCheck size={24} /> : <Bell size={24} />}
+                        </div>
+                        <p className="notif-empty-title">
+                          {notifFilter === "unread" ? "All caught up!" : "No notifications yet"}
+                        </p>
+                        <p className="notif-empty-sub">
+                          {notifFilter === "unread"
+                            ? "You have zero unread notifications right now."
+                            : "Incoming admin broadcasts and alerts will appear here."}
+                        </p>
+                      </div>
+                    ) : (
+                      displayedNotifs.map((n) => {
                         const typeKey = n.type && TYPE_COLORS[n.type] ? n.type : "GENERAL";
                         const cfg = TYPE_COLORS[typeKey] || TYPE_COLORS.GENERAL;
+                        const summaryText = n.message || n.body || n.description;
                         return (
                           <div
                             key={n._id}
-                            className="notif-panel-item"
-                            onClick={() => markAsRead(n._id)}
+                            className={`notif-panel-item ${n.isRead ? "is-read" : "is-unread"}`}
+                            onClick={() => {
+                              if (!n.isRead) markAsRead(n._id);
+                            }}
                           >
                             <div
                               className="notif-panel-item-icon"
                               style={{ background: cfg.bg, color: cfg.color }}
                             >
                               {n.type === "SYSTEM" ? (
-                                <Shield size={14} />
+                                <Shield size={15} />
                               ) : n.type === "PLAN" ? (
-                                <CreditCard size={14} />
+                                <CreditCard size={15} />
                               ) : n.type === "PROMOTIONAL" ? (
-                                <Sparkles size={14} />
+                                <Sparkles size={15} />
                               ) : (
-                                <Bell size={14} />
+                                <Bell size={15} />
                               )}
                             </div>
 
@@ -517,38 +625,50 @@ export default function Topbar({ theme, toggleTheme, toggleSidebar, isCollapsed,
                                 <p className="notif-panel-item-title">
                                   {n.title}
                                 </p>
-                                <span className="notif-unread-dot" />
+                                {!n.isRead && <span className="notif-unread-dot" />}
                               </div>
-                              <p className="notif-panel-item-date">
-                                {new Date(n.createdAt || n.sentAt || Date.now()).toLocaleDateString("en-IN", {
-                                  day: "2-digit",
-                                  month: "short",
-                                  year: "numeric",
-                                })}
-                              </p>
+
+                              {summaryText && (
+                                <p className="notif-panel-item-msg">{summaryText}</p>
+                              )}
+
+                              <div className="notif-panel-item-meta">
+                                <span
+                                  className="notif-panel-type-tag"
+                                  style={{ background: cfg.bg, color: cfg.color }}
+                                >
+                                  {typeKey}
+                                </span>
+                                <span className="notif-panel-item-date">
+                                  {formatNotifTime(n.createdAt || n.sentAt)}
+                                </span>
+                              </div>
                             </div>
 
                             <ChevronRight size={14} className="notif-item-arrow" />
                           </div>
                         );
                       })
-                  )}
-                </div>
+                    )}
+                  </div>
 
-                {/* Footer */}
-                <div className="notif-panel-foot">
-                  <button
-                    className="notif-panel-view-all"
-                    onClick={() => {
-                      navigate("/dashboard/notifications");
-                      setNotifOpen(false);
-                    }}
-                  >
-                    View All Notifications <ChevronRight size={14} />
-                  </button>
-                </div>
-              </div>
-            )}
+                  {/* Footer */}
+                  <div className="notif-panel-foot">
+                    <button
+                      type="button"
+                      className="notif-panel-view-all"
+                      onClick={() => {
+                        navigate("/dashboard/notifications");
+                        setNotifOpen(false);
+                      }}
+                    >
+                      <span>View All Notifications</span>
+                      <ChevronRight size={14} />
+                    </button>
+                  </div>
+                </Motion.div>
+              )}
+            </AnimatePresence>
           </div>
 
           {/* Modern Premium Theme Toggle Switch */}

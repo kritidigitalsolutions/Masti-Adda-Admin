@@ -467,41 +467,41 @@ export default function Category() {
   };
 
   return (
-    <div className="page-section">
+    <div className="page-section cat-page">
       <HideArrowsStyle />
 
-      {/* Page Header */}
-      <div className="pg-header">
-        <div>
-          <h1 className="pg-title">
-            <Layers className="pg-title-icon" size={20} /> 
-            Categories Management
-          </h1>
-          <p className="pg-sub">Organize content categories and curate homepage showcase rows</p>
+      {/* Page Header (Hero Banner) */}
+      <div className="pg-header cat-hero-banner">
+        <div className="cat-hero-left">
+          <div className="cat-hero-icon">
+            <Layers size={22} />
+          </div>
+          <div>
+            <h1 className="pg-title">Categories Management</h1>
+            <p className="pg-sub">Organize content categories and curate homepage showcase rows</p>
+          </div>
         </div>
-        <div style={{ display: "flex", gap: "10px", alignItems: "center" }}>
-          <button 
-            className="btn btn-ghost" 
-            onClick={fetchCategories} 
+        <div className="cat-header-actions">
+          <button
+            className="btn btn-ghost cat-refresh-btn"
+            onClick={fetchCategories}
             disabled={loading}
             title="Refresh Categories"
-            style={{ padding: "6px 12px", fontSize: "0.78rem" }}
           >
             <RefreshCw size={14} className={loading ? "spin-icon" : ""} /> Refresh
           </button>
-          <button 
-            className="btn btn-primary" 
+          <button
+            className="btn btn-primary cat-create-btn"
             onClick={openAddModal}
-            style={{ padding: "6px 14px", fontSize: "0.78rem" }}
           >
-            <Plus size={14} /> Add Category
+            <Plus size={15} /> Add Category
           </button>
         </div>
       </div>
 
       {/* 3-Card Symmetrical KPI Grid */}
-      <div className="kpi-grid kpi-grid-3">
-        <div className="kpi-card">
+      <div className="kpi-grid kpi-grid-3 cat-kpi-grid">
+        <div className="kpi-card accent-indigo">
           <div className="kpi-header">
             <span className="kpi-label">Total Categories</span>
             <div className="kpi-icon-badge icon-indigo">
@@ -514,7 +514,7 @@ export default function Category() {
           </div>
         </div>
 
-        <div className="kpi-card">
+        <div className="kpi-card accent-emerald">
           <div className="kpi-header">
             <span className="kpi-label">Active Categories</span>
             <div className="kpi-icon-badge icon-emerald">
@@ -527,7 +527,7 @@ export default function Category() {
           </div>
         </div>
 
-        <div className="kpi-card">
+        <div className="kpi-card accent-rose">
           <div className="kpi-header">
             <span className="kpi-label">Inactive Categories</span>
             <div className="kpi-icon-badge icon-pink">
@@ -542,10 +542,10 @@ export default function Category() {
       </div>
 
       {/* Main Content Box & Toolbar */}
-      <div className="content-box">
+      <div className="content-box cat-content-card">
         {/* Toolbar Row */}
-        <div className="search-row" style={{ justifyContent: "space-between", flexWrap: "wrap", gap: 12, marginBottom: 4 }}>
-          <div style={{ display: "flex", gap: 10, alignItems: "center", flex: 1, minWidth: "260px", flexWrap: "wrap" }}>
+        <div className="search-row cat-toolbar" style={{ justifyContent: "space-between", flexWrap: "wrap", gap: 12 }}>
+          <div className="cat-toolbar-left">
             {/* Search Field */}
             <div className="search-field" style={{ padding: "7px 12px" }}>
               <Search size={15} style={{ color: "var(--text-muted)" }} />
@@ -588,8 +588,8 @@ export default function Category() {
           </div>
         </div>
 
-        {/* Categories Table */}
-        <div className="tbl-wrap">
+        {/* Categories Table (Desktop) */}
+        <div className="tbl-wrap cat-desktop-table">
           <table className="tbl tbl-categories">
             <thead>
               <tr>
@@ -719,6 +719,104 @@ export default function Category() {
               )}
             </tbody>
           </table>
+        </div>
+
+        {/* Mobile Category Cards List */}
+        <div className="cat-mobile-list">
+          {filteredCategories.length === 0 ? (
+            <div className="tbl-placeholder" style={{ textAlign: "center", padding: "24px 12px" }}>
+              {searchQuery ? `No categories matching "${searchQuery}"` : "No categories found."}
+            </div>
+          ) : (
+            filteredCategories.map((c) => (
+              <div key={c._id} className="cat-mobile-card">
+                <div className="cat-mobile-top">
+                  <div className="user-cell">
+                    <div className="cat-avatar">{c.name.charAt(0).toUpperCase()}</div>
+                    <div>
+                      <div className="u-name">{c.name}</div>
+                      <div style={{ fontSize: "0.72rem", color: "var(--text-muted)", marginTop: 2 }}>
+                        Created {formatDate(c.createdAt)}
+                      </div>
+                    </div>
+                  </div>
+                  <span className={`badge ${c.isActive !== false ? "badge-active" : "badge-blocked"}`}>
+                    {c.isActive !== false ? "Active" : "Inactive"}
+                  </span>
+                </div>
+
+                <div className="cat-mobile-meta">
+                  <span className="cat-slug-badge" title={c.slug}>{c.slug}</span>
+                  <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                    <span style={{ fontSize: "0.74rem", color: "var(--text-muted)", fontWeight: 600 }}>
+                      Priority:
+                    </span>
+                    <input
+                      key={`m-priority-${c._id}-${c.priority}`}
+                      type="number"
+                      className="cat-priority-input"
+                      defaultValue={c.priority || 0}
+                      onBlur={(e) => updatePriority(c._id, e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") e.target.blur();
+                      }}
+                      min="0"
+                    />
+                  </div>
+                </div>
+
+                <div className="cat-mobile-foot">
+                  <label className="switch-label" title={c.isActive !== false ? "Click to Deactivate" : "Click to Activate"}>
+                    <input
+                      type="checkbox"
+                      className="switch-input"
+                      checked={c.isActive !== false}
+                      onChange={() => handleToggleActive(c._id, c.isActive !== false, c.name)}
+                    />
+                    <div className={`switch-track ${c.isActive !== false ? "active" : ""}`}>
+                      <div className="switch-thumb" />
+                    </div>
+                  </label>
+
+                  <div className="tbl-actions" style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+                    <button
+                      className="icon-btn"
+                      onClick={() => toggleExpand(c.slug)}
+                      title="Manage Homepage Carousel Row"
+                      style={{
+                        borderColor: expandedCategory === c.slug ? "var(--primary)" : undefined,
+                        color: expandedCategory === c.slug ? "var(--primary)" : undefined,
+                        background: expandedCategory === c.slug ? "rgba(255,209,26,0.08)" : undefined,
+                      }}
+                    >
+                      <LayoutGrid size={14} />
+                    </button>
+                    <button className="icon-btn edit" onClick={() => openEditModal(c)} title="Edit Category">
+                      <Edit2 size={14} />
+                    </button>
+                    <button className="icon-btn del" onClick={() => handleDelete(c._id, c.name)} title="Delete Category">
+                      <Trash2 size={14} />
+                    </button>
+                  </div>
+                </div>
+
+                {expandedCategory === c.slug && (
+                  <div className="cat-curation-panel">
+                    <div className="cat-curation-header">
+                      <div className="cat-curation-title">
+                        <LayoutGrid size={16} style={{ color: "var(--primary)" }} />
+                        <span>Homepage Curation Row: <strong>{c.name}</strong></span>
+                      </div>
+                      <span style={{ fontSize: "0.74rem", color: "var(--text-muted)" }}>
+                        Tap items to toggle row visibility
+                      </span>
+                    </div>
+                    {renderInlineCarousel(c._id, c.slug)}
+                  </div>
+                )}
+              </div>
+            ))
+          )}
         </div>
       </div>
 

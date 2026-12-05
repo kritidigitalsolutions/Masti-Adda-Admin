@@ -359,14 +359,18 @@ export default function NotificationsPage() {
 
       {/* ── Header Section ── */}
       <div className="pg-header notif-header-banner">
-        <div className="notif-header-left">
-          <h1 className="pg-title">
-            <span className="pg-title-icon notif-title-icon">
-              <BellRing size={22} />
-            </span>
-            Notifications Hub
-          </h1>
-          <p className="pg-sub">Broadcast targeted announcements, push alerts, and promotion updates to users</p>
+        <div className="notif-hero-left">
+          <span className="pg-title-icon notif-title-icon">
+            <BellRing size={24} />
+          </span>
+          <div>
+            <h1 className="pg-title" style={{ margin: 0 }}>
+              Notifications Hub
+            </h1>
+            <p className="pg-sub" style={{ marginTop: 4 }}>
+              Broadcast targeted announcements, push alerts, and promotion updates to users
+            </p>
+          </div>
         </div>
 
         <div className="notif-stats-row">
@@ -434,7 +438,7 @@ export default function NotificationsPage() {
             {/* Notification Type Segmented Toggle */}
             <div className="notif-field-group notif-col-12">
               <label className="notif-label">Notification Type</label>
-              <div className="segmented-switch" style={{ alignSelf: "flex-start", flexWrap: "wrap" }}>
+              <div className="segmented-switch notif-type-switch" style={{ alignSelf: "flex-start" }}>
                 {[
                   { id: "GENERAL", label: "General" },
                   { id: "SYSTEM", label: "System" },
@@ -463,7 +467,7 @@ export default function NotificationsPage() {
             {/* Target Audience Segmented Toggle */}
             <div className="notif-field-group notif-col-12">
               <label className="notif-label">Target Audience</label>
-              <div className="segmented-switch" style={{ alignSelf: "flex-start", flexWrap: "wrap" }}>
+              <div className="segmented-switch notif-audience-switch" style={{ alignSelf: "flex-start" }}>
                 {[
                   { id: "All Users", label: "All Users" },
                   { id: "Subscribers Only", label: "Subscribed" },
@@ -563,7 +567,7 @@ export default function NotificationsPage() {
                 Notification Attachment & Deep-Link
               </label>
 
-              <div className="segmented-switch" style={{ marginTop: "8px", marginBottom: "12px" }}>
+              <div className="segmented-switch notif-attachment-switch" style={{ marginTop: "8px", marginBottom: "12px" }}>
                 {[
                   { id: "none", label: "None" },
                   { id: "content", label: "Link Media Content", icon: Film },
@@ -825,18 +829,30 @@ export default function NotificationsPage() {
           </div>
         </div>
 
-        {/* Filter Pills */}
-        <div className="notif-filter-pills">
-          {["ALL", "GENERAL", "SYSTEM", "PLAN", "PROMOTIONAL"].map((t) => (
-            <button
-              key={t}
-              type="button"
-              className={`notif-filter-pill ${filterType === t ? "active" : ""}`}
-              onClick={() => setFilterType(t)}
-            >
-              {t === "ALL" ? "All Types" : t}
-            </button>
-          ))}
+        {/* Filter Segmented Control */}
+        <div className="segmented-switch notif-history-switch">
+          {["ALL", "GENERAL", "SYSTEM", "PLAN", "PROMOTIONAL"].map((t) => {
+            const isActive = filterType === t;
+            return (
+              <button
+                key={t}
+                type="button"
+                className={`segmented-switch-btn ${isActive ? "active" : ""}`}
+                onClick={() => setFilterType(t)}
+              >
+                {isActive && (
+                  <motion.div
+                    layoutId="activeNotifHistoryTypePill"
+                    className="segmented-switch-active-bg"
+                    transition={{ type: "spring", stiffness: 450, damping: 32 }}
+                  />
+                )}
+                <span className="segmented-switch-btn-text">
+                  {t === "ALL" ? "All Types" : t}
+                </span>
+              </button>
+            );
+          })}
         </div>
 
         {fetching ? (
@@ -844,7 +860,8 @@ export default function NotificationsPage() {
             <span className="notif-spinner brand-spinner" /> Loading notifications history...
           </div>
         ) : (
-          <div className="custom-table-container">
+          <>
+            <div className="custom-table-container notif-desktop-table">
             <table className="custom-table notif-table">
               <thead>
                 <tr>
@@ -950,6 +967,89 @@ export default function NotificationsPage() {
               </tbody>
             </table>
           </div>
+
+          {/* Mobile Card List View */}
+          <div className="notif-mobile-list">
+            {displayedNotifications.length === 0 ? (
+              <div className="notif-empty-state">
+                <Bell size={32} opacity={0.3} />
+                <p>No notification records found.</p>
+                {searchQuery && (
+                  <button
+                    type="button"
+                    className="btn btn-sm notif-clear-btn"
+                    onClick={() => setSearchQuery("")}
+                    style={{ marginTop: "8px" }}
+                  >
+                    Clear Search
+                  </button>
+                )}
+              </div>
+            ) : (
+              displayedNotifications.map((n) => {
+                const badge = TYPE_COLORS[n.type] || TYPE_COLORS.GENERAL;
+                return (
+                  <div key={n._id} className="notif-mobile-card">
+                    <div className="notif-mobile-card-top">
+                      <h4 className="notif-mobile-title">{n.title}</h4>
+                      <span className={`notif-status-badge ${n.isRead ? "read" : "unread"}`} style={{ flexShrink: 0 }}>
+                        <span className="notif-status-dot" />
+                        {n.isRead ? "Read" : "Unread"}
+                      </span>
+                    </div>
+
+                    <p className="notif-mobile-msg">{n.message}</p>
+
+                    <div className="notif-mobile-meta-row">
+                      <span
+                        className="badge notif-type-badge"
+                        style={{
+                          background: badge.bg,
+                          color: badge.color,
+                          border: `1px solid ${badge.border}`,
+                        }}
+                      >
+                        {n.type || "GENERAL"}
+                      </span>
+                      <span className="notif-target-pill">
+                        <Users size={12} />
+                        {resolveTarget(n)}
+                      </span>
+                    </div>
+
+                    <div className="notif-mobile-card-foot">
+                      <span className="notif-date">
+                        {n.createdAt
+                          ? new Date(n.createdAt).toLocaleDateString("en-IN", {
+                            day: "2-digit",
+                            month: "short",
+                            year: "numeric",
+                          })
+                          : "—"}
+                      </span>
+                      <div className="notif-actions-wrap">
+                        <button
+                          className="icon-btn view"
+                          title="View full details"
+                          onClick={() => handleView(n)}
+                        >
+                          <Eye size={15} />
+                        </button>
+                        <button
+                          className="icon-btn del"
+                          title="Delete notification"
+                          onClick={() => handleDelete(n._id)}
+                        >
+                          <Trash2 size={15} />
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })
+            )}
+          </div>
+          </>
         )}
       </div>
 

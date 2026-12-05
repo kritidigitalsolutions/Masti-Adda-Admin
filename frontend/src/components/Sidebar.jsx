@@ -1,3 +1,4 @@
+import { useCallback, useEffect, useRef, useState } from "react";
 import "./Sidebar.css";
 import { NavLink } from "react-router-dom";
 // import { BarChart3, Users, UserX, Plus, Film, FileText, HelpCircle, CreditCard, Settings, LogOut } from "lucide-react";
@@ -31,7 +32,60 @@ const NAV = [
   { id: "settings", label: "Settings", icon: Settings, color: "#64748b" },
 ];
 
-export default function Sidebar({ theme, showSidebar, toggleSidebar, isCollapsed, toggleCollapse, closeSidebar }) {
+export default function Sidebar({ showSidebar, toggleSidebar, isCollapsed, toggleCollapse, closeSidebar }) {
+  const navRef = useRef(null);
+  const scrollTimerRef = useRef(null);
+  const [scrollState, setScrollState] = useState({
+    fadeTop: false,
+    fadeBottom: false,
+    isScrolling: false,
+  });
+
+  const syncScrollFades = useCallback((markScrolling = false) => {
+    const el = navRef.current;
+    if (!el) return;
+    const fadeTop = el.scrollTop > 4;
+    const fadeBottom = el.scrollTop + el.clientHeight < el.scrollHeight - 4;
+
+    setScrollState((prev) => {
+      const nextScrolling = markScrolling ? true : prev.isScrolling;
+      if (
+        prev.fadeTop === fadeTop &&
+        prev.fadeBottom === fadeBottom &&
+        prev.isScrolling === nextScrolling
+      ) {
+        return prev;
+      }
+      return { fadeTop, fadeBottom, isScrolling: nextScrolling };
+    });
+
+    if (markScrolling) {
+      if (scrollTimerRef.current) clearTimeout(scrollTimerRef.current);
+      scrollTimerRef.current = setTimeout(() => {
+        setScrollState((prev) => (prev.isScrolling ? { ...prev, isScrolling: false } : prev));
+      }, 650);
+    }
+  }, []);
+
+  useEffect(() => {
+    syncScrollFades(false);
+    const onResize = () => syncScrollFades(false);
+    window.addEventListener("resize", onResize);
+    return () => {
+      window.removeEventListener("resize", onResize);
+      if (scrollTimerRef.current) clearTimeout(scrollTimerRef.current);
+    };
+  }, [isCollapsed, showSidebar, syncScrollFades]);
+
+  const navClassName = [
+    "sidebar-nav",
+    scrollState.fadeTop ? "fade-top" : "",
+    scrollState.fadeBottom ? "fade-bottom" : "",
+    scrollState.isScrolling ? "is-scrolling" : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
+
   return (
     <aside className={`sidebar ${showSidebar ? "open" : ""} ${isCollapsed ? "collapsed" : ""}`}>
       {/* ── Brand ── */}
@@ -60,7 +114,7 @@ export default function Sidebar({ theme, showSidebar, toggleSidebar, isCollapsed
       <div className="sidebar-divider" />
 
       {/* ── Nav ── */}
-      <nav className="sidebar-nav">
+      <nav ref={navRef} className={navClassName} onScroll={() => syncScrollFades(true)}>
         {NAV.map((item) => {
           const toPath = item.id === "dashboard" ? "/dashboard" : `/dashboard/${item.id}`;
           return (

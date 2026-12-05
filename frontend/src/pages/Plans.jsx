@@ -737,18 +737,20 @@ export default function PlansPage() {
 
   return (
     <div className="page-section plans-page">
-      {/* ── Page Header ── */}
-      <div className="pg-header">
-        <div>
-          <h1 className="pg-title">
-            <CreditCard className="pg-title-icon" size={20} />
-            Subscription Plans
-          </h1>
-          <p className="pg-sub">Configure membership tiers, pricing models, and subscriber benefits</p>
+      {/* ── Page Header (Hero Banner) ── */}
+      <div className="pg-header plans-hero-banner">
+        <div className="plans-hero-left">
+          <div className="plans-hero-icon">
+            <CreditCard size={22} />
+          </div>
+          <div>
+            <h1 className="pg-title">Subscription Plans</h1>
+            <p className="pg-sub">Configure membership tiers, pricing models, and subscriber benefits</p>
+          </div>
         </div>
-        <div className="plans-header-actions" style={{ display: "flex", gap: 8, alignItems: "center" }}>
+        <div className="plans-header-actions">
           <button
-            className="btn btn-ghost"
+            className="btn btn-ghost plans-refresh-btn"
             onClick={fetchPlans}
             disabled={loading}
             title="Refresh Plans"
@@ -756,7 +758,7 @@ export default function PlansPage() {
             <RefreshCw size={14} className={loading ? "spin-icon" : ""} /> Refresh
           </button>
           <button
-            className="btn btn-primary"
+            className="btn btn-primary plans-create-btn"
             onClick={handleOpenCreate}
           >
             <Plus size={15} /> Create Plan
@@ -764,10 +766,10 @@ export default function PlansPage() {
         </div>
       </div>
 
-      {/* ── Symmetrical 4-Card KPI Grid (Dashboard Style) ── */}
-      <div className="kpi-grid">
+      {/* ── Symmetrical 4-Card KPI Grid ── */}
+      <div className="kpi-grid plans-kpi-grid">
         {/* KPI 1: Total Plans */}
-        <div className="kpi-card">
+        <div className="kpi-card accent-gold">
           <div className="kpi-header">
             <span className="kpi-label">Total Plans</span>
             <div className="kpi-icon-badge icon-amber">
@@ -781,7 +783,7 @@ export default function PlansPage() {
         </div>
 
         {/* KPI 2: Active Tiers */}
-        <div className="kpi-card">
+        <div className="kpi-card accent-emerald">
           <div className="kpi-header">
             <span className="kpi-label">Active Tiers</span>
             <div className="kpi-icon-badge icon-emerald">
@@ -799,7 +801,7 @@ export default function PlansPage() {
         </div>
 
         {/* KPI 3: Monthly Tiers */}
-        <div className="kpi-card">
+        <div className="kpi-card accent-blue">
           <div className="kpi-header">
             <span className="kpi-label">Monthly Plans</span>
             <div className="kpi-icon-badge icon-blue">
@@ -813,7 +815,7 @@ export default function PlansPage() {
         </div>
 
         {/* KPI 4: Yearly Tiers */}
-        <div className="kpi-card">
+        <div className="kpi-card accent-purple">
           <div className="kpi-header">
             <span className="kpi-label">Yearly Plans</span>
             <div className="kpi-icon-badge icon-pink">
@@ -829,7 +831,7 @@ export default function PlansPage() {
       </div>
 
       {/* ── Main Content Box ── */}
-      <div className="content-box">
+      <div className="content-box plans-content-card">
         {/* Bulk Action Bar when items selected */}
         {selectedPlanIds.size > 0 && (
           <div className="bulk-actions-bar">
@@ -903,42 +905,58 @@ export default function PlansPage() {
 
             <div className="plans-toolbar-actions">
               {/* View Mode Switcher: Cards vs Table */}
-              <div className="plans-view-toggle">
+              <div className="segmented-switch plans-view-segmented">
                 <button
                   type="button"
-                  className={`plans-view-btn ${viewMode === "cards" ? "active" : ""}`}
+                  className={`segmented-switch-btn ${viewMode === "cards" ? "active" : ""}`}
                   onClick={() => setViewMode("cards")}
                   title="Card Grid View"
                 >
-                  <LayoutGrid size={14} />
-                  <span>Cards</span>
+                  {viewMode === "cards" && (
+                    <motion.div
+                      layoutId="planViewModePill"
+                      className="segmented-switch-active-bg"
+                      transition={{ type: "spring", stiffness: 450, damping: 32 }}
+                    />
+                  )}
+                  <span className="segmented-switch-btn-text" style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>
+                    <LayoutGrid size={13} /> Cards
+                  </span>
                 </button>
                 <button
                   type="button"
-                  className={`plans-view-btn ${viewMode === "table" ? "active" : ""}`}
+                  className={`segmented-switch-btn ${viewMode === "table" ? "active" : ""}`}
                   onClick={() => setViewMode("table")}
                   title="Data Table View"
                 >
-                  <ListFilter size={14} />
-                  <span>Table</span>
+                  {viewMode === "table" && (
+                    <motion.div
+                      layoutId="planViewModePill"
+                      className="segmented-switch-active-bg"
+                      transition={{ type: "spring", stiffness: 450, damping: 32 }}
+                    />
+                  )}
+                  <span className="segmented-switch-btn-text" style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>
+                    <ListFilter size={13} /> Table
+                  </span>
                 </button>
               </div>
 
               {/* Export Buttons */}
               <button
                 onClick={handleExportExcel}
-                className="btn btn-ghost"
+                className="plans-export-pill excel"
                 title="Export to Excel"
               >
-                <FileSpreadsheet size={15} style={{ color: "#10b981" }} />
+                <FileSpreadsheet size={15} />
                 <span>Excel</span>
               </button>
               <button
                 onClick={handleExportPDF}
-                className="btn btn-ghost"
+                className="plans-export-pill pdf"
                 title="Export to PDF"
               >
-                <FileText size={15} style={{ color: "#FF0F8A" }} />
+                <FileText size={15} />
                 <span>PDF</span>
               </button>
             </div>
@@ -1126,7 +1144,9 @@ export default function PlansPage() {
                         {Array.isArray(p.features) && p.features.length > 0 ? (
                           p.features.map((feat, idx) => (
                             <div key={idx} className="plan-feature-item">
-                              <Check size={14} className="plan-feature-icon" />
+                              <span className="plan-feature-icon-wrap">
+                                <Check size={11} className="plan-feature-icon" />
+                              </span>
                               <span>{feat}</span>
                             </div>
                           ))
