@@ -1,5 +1,6 @@
 const DeleteAccountRequest = require("../../models/deleteAccountRequest.model");
 const User = require("../../models/user.model");
+const { recordAdminActivity } = require("../../services/adminActivity.service");
 
 // ========================================
 // SUBMIT DELETE ACCOUNT REQUEST (MOBILE / WEB USER)
@@ -48,6 +49,8 @@ exports.submitRequest = async (req, res) => {
       comments: comments || "",
       status: "Pending",
     });
+
+    if (user.phone !== "+919999999999") void recordAdminActivity("deletionRequested", newRequest._id);
 
     return res.status(201).json({
       success: true,

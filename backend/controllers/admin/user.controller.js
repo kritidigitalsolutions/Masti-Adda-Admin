@@ -1,6 +1,6 @@
 const mongoose = require("mongoose");
 const User = require("../../models/user.model");
-const { getRegistrationTotals } = require("../../services/dashboardMetrics.service");
+const { getRegistrationTotals, getSignupSnapshot } = require("../../services/dashboardMetrics.service");
 const Subscription = require("../../models/subscription.model");
 const Plan = require("../../models/plan.model");
 const Watchlist = require("../../models/watchlist.model");
@@ -266,6 +266,7 @@ exports.deleteUser = async (
 };
 
 exports.getRegistrationStats = async (req, res) => {
+    res.set("Cache-Control", "private, no-store");
     try {
         const data = await getRegistrationTotals(User);
         res.status(200).json({ success: true, data });
@@ -279,70 +280,13 @@ exports.getRegistrationStats = async (req, res) => {
 };
 
 exports.getUserGrowth = async (req, res) => {
+    res.set("Cache-Control", "private, no-store");
     try {
-        const period = (req.query.period || req.query.timeframe || "weekly").toLowerCase();
-        const daysOfWeek = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-        const monthsOfYear = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-        const growthPromises = [];
-
-        if (period === "yearly" || period === "year") {
-            const currentYear = new Date().getFullYear();
-            const startYear = currentYear - 4;
-
-            for (let yr = startYear; yr <= currentYear; yr++) {
-                const start = new Date(yr, 0, 1, 0, 0, 0, 0);
-                const end = new Date(yr + 1, 0, 1, 0, 0, 0, 0);
-
-                growthPromises.push(
-                    User.countDocuments({ createdAt: { $gte: start, $lt: end } }).then((count) => ({
-                        day: yr.toString(),
-                        label: yr.toString(),
-                        users: count,
-                    }))
-                );
-            }
-        } else if (period === "monthly" || period === "month") {
-            const currentYear = new Date().getFullYear();
-
-            for (let m = 0; m < 12; m++) {
-                const start = new Date(currentYear, m, 1, 0, 0, 0, 0);
-                const end = new Date(currentYear, m + 1, 1, 0, 0, 0, 0);
-
-                growthPromises.push(
-                    User.countDocuments({ createdAt: { $gte: start, $lt: end } }).then((count) => ({
-                        day: monthsOfYear[m],
-                        label: monthsOfYear[m],
-                        users: count,
-                    }))
-                );
-            }
-        } else {
-            // Weekly: Last 7 days
-            for (let i = 6; i >= 0; i--) {
-                const d = new Date();
-                d.setDate(d.getDate() - i);
-                d.setHours(0, 0, 0, 0);
-
-                const nextD = new Date(d);
-                nextD.setDate(nextD.getDate() + 1);
-
-                growthPromises.push(
-                    User.countDocuments({ createdAt: { $gte: d, $lt: nextD } }).then((count) => ({
-                        day: daysOfWeek[d.getDay()],
-                        label: daysOfWeek[d.getDay()],
-                        users: count,
-                    }))
-                );
-            }
-        }
-
-        const growthData = await Promise.all(growthPromises);
-
-        res.status(200).json({
-            success: true,
-            period,
-            data: growthData,
-        });
+        const input = String(req.query.period || req.query.timeframe || "weekly").toLowerCase();
+        const period = ["yearly", "year"].includes(input) ? "yearly"
+            : ["monthly", "month"].includes(input) ? "monthly" : "weekly";
+        const snapshot = await getSignupSnapshot(User, period);
+        res.status(200).json({ success: true, period: input, ...snapshot });
     } catch (error) {
         console.error("Get User Growth Error:", error);
         res.status(500).json({

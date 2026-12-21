@@ -109,6 +109,9 @@ const userSchema = new mongoose.Schema(
   }
 );
 
+// Supports dashboard date-range and recent-signup queries.
+userSchema.index({ createdAt: -1 });
+
 module.exports =
   mongoose.models.User ||
   mongoose.model("User", userSchema);

@@ -47,6 +47,9 @@ const TYPE_COLORS = {
   GENERAL: { bg: "rgba(245, 158, 11, 0.14)", color: "#d97706" },
   SYSTEM: { bg: "rgba(59, 130, 246, 0.14)", color: "#2563eb" },
   PLAN: { bg: "rgba(139, 92, 246, 0.14)", color: "#7c3aed" },
+  SIGNUP: { bg: "rgba(16, 185, 129, 0.14)", color: "#047857" },
+  LOGIN: { bg: "rgba(59, 130, 246, 0.14)", color: "#2563eb" },
+  ACCOUNT: { bg: "rgba(217, 119, 6, 0.14)", color: "#b45309" },
   PROMOTIONAL: { bg: "rgba(244, 63, 94, 0.14)", color: "#e11d48" },
 };
 
@@ -83,6 +86,7 @@ const ADMIN_PAGES_AND_ACTIONS = [
   { title: "Promo Codes", subtitle: "Subscription discounts", link: "/dashboard/promo", type: "Page", icon: CreditCard, keywords: ["promo codes", "discounts", "coupons"] },
   { title: "Vouchers", subtitle: "Single-use subscription access", link: "/dashboard/vouchers", type: "Page", icon: CreditCard, keywords: ["vouchers", "gift codes", "redeem"] },
   { title: "Subscribed Users", subtitle: "Active VIP & paid subscribers", link: "/dashboard/pricing", type: "Page", icon: User, keywords: ["subscribed users", "vip members", "active plans", "subscribers"] },
+  { title: "Admin Activity", subtitle: "Signups, logins and account requests", link: "/dashboard/admin-activity", type: "Page", icon: Bell, keywords: ["alerts", "admin activity", "login", "deletion"] },
   { title: "Notifications Hub", subtitle: "Broadcast alerts & user push notifications", link: "/dashboard/notifications", type: "Page", icon: Bell, keywords: ["notifications", "broadcast", "alerts", "push", "send message"] },
   { title: "Legal Documents", subtitle: "Privacy policy, terms & legal agreements", link: "/dashboard/legal", type: "Page", icon: FileText, keywords: ["legal", "privacy", "terms", "policy", "agreement"] },
   { title: "Help Center", subtitle: "FAQs, support knowledgebase & articles", link: "/dashboard/help", type: "Page", icon: HelpCircle, keywords: ["help", "support", "faq", "kb", "knowledgebase"] },
@@ -91,7 +95,8 @@ const ADMIN_PAGES_AND_ACTIONS = [
 ];
 
 const formatNotifTime = (dateValue) => {
-  const date = new Date(dateValue || Date.now());
+  if (!dateValue || Number.isNaN(Date.parse(dateValue))) return "Date unavailable";
+  const date = new Date(dateValue);
   const diffSec = Math.max(0, Math.floor((Date.now() - date.getTime()) / 1000));
   if (diffSec < 60) return "Just now";
   if (diffSec < 3600) return `${Math.floor(diffSec / 60)}m ago`;
@@ -101,8 +106,13 @@ const formatNotifTime = (dateValue) => {
     day: "2-digit",
     month: "short",
     year: "numeric",
+    timeZone: "Asia/Kolkata",
   });
 };
+
+const formatNotifExactTime = (value) => value && !Number.isNaN(Date.parse(value))
+  ? new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Kolkata" }).format(new Date(value)) + " IST"
+  : undefined;
 
 export default function Topbar({ theme, toggleTheme, toggleSidebar, toggleCollapse }) {
   const navigate = useNavigate();
@@ -118,8 +128,12 @@ export default function Topbar({ theme, toggleTheme, toggleSidebar, toggleCollap
   const searchTimerRef = useRef(null);
 
   // ── Notification state ──────────────────────────────────────────────
-  const [notifCount, setNotifCount] = useState(0);
-  const [notifList, setNotifList] = useState([]);
+  const [inbox, setInbox] = useState(null);
+  const [notifError, setNotifError] = useState("");
+  const [readError, setReadError] = useState("");
+  const [readingId, setReadingId] = useState(null);
+  const inboxRequest = useRef(0);
+  const notifCount = inbox?.unreadCount ?? 0;
   const [notifOpen, setNotifOpen] = useState(false);
   const [notifLoading, setNotifLoading] = useState(false);
   const [notifFilter, setNotifFilter] = useState("unread");
@@ -136,9 +150,18 @@ export default function Topbar({ theme, toggleTheme, toggleSidebar, toggleCollap
     fetchAdmin();
     fetchNotifications();
 
-    // Poll every 60 s so count stays fresh
-    const interval = setInterval(fetchNotifications, 60_000);
-    return () => clearInterval(interval);
+    const whenVisible = () => {
+      if (document.visibilityState === "visible") fetchNotifications();
+    };
+    const interval = setInterval(whenVisible, 60_000);
+    document.addEventListener("visibilitychange", whenVisible);
+    window.addEventListener("admin-activity-updated", whenVisible);
+    return () => {
+      inboxRequest.current++;
+      clearInterval(interval);
+      document.removeEventListener("visibilitychange", whenVisible);
+      window.removeEventListener("admin-activity-updated", whenVisible);
+    };
   }, []);
 
   const fetchAdmin = async () => {
@@ -153,51 +176,57 @@ export default function Topbar({ theme, toggleTheme, toggleSidebar, toggleCollap
 
   // ================= FETCH NOTIFICATIONS =================
   const fetchNotifications = async () => {
+    const request = ++inboxRequest.current;
+    setNotifLoading(true);
     try {
-      setNotifLoading(true);
-      const res = await API.get("/admin/notifications/");
-      const data = res.data.data || [];
-      setNotifList(data);
-      setNotifCount(data.filter((n) => !n.isRead).length);
-    } catch (err) {
-      console.error("Failed to fetch notifications:", err);
+      const res = await API.get("/admin/activity/inbox");
+      const data = res.data?.data;
+      if (res.data?.success !== true || !Array.isArray(data?.recent) || !Array.isArray(data?.unread)
+        || !Number.isSafeInteger(data.totalCount) || !Number.isSafeInteger(data.unreadCount)) {
+        throw new Error("Invalid notification inbox");
+      }
+      if (request !== inboxRequest.current) return;
+      setInbox(data);
+      setNotifError("");
+    } catch {
+      if (request === inboxRequest.current) setNotifError("Could not load notifications");
     } finally {
-      setNotifLoading(false);
+      if (request === inboxRequest.current) setNotifLoading(false);
     }
   };
 
   const markAsRead = async (id) => {
+    if (readingId || markingAllRead) return;
+    setReadingId(id);
+    setReadError("");
     try {
-      await API.patch(`/admin/notifications/${id}/read`);
-      setNotifList((prev) =>
-        prev.map((n) => (n._id === id ? { ...n, isRead: true } : n))
-      );
-      setNotifCount((prev) => Math.max(0, prev - 1));
-    } catch (err) {
-      console.error("Failed to mark as read", err);
+      const res = await API.patch(`/admin/activity/${encodeURIComponent(id)}/read`);
+      if (res.data?.success !== true) throw new Error("Read update failed");
+      window.dispatchEvent(new Event("admin-activity-updated"));
+    } catch {
+      setReadError("Could not mark this notification as read. Try again.");
+    } finally {
+      setReadingId(null);
     }
   };
 
   const markAllAsRead = async () => {
-    const unreadItems = notifList.filter((n) => !n.isRead);
-    if (!unreadItems.length || markingAllRead) return;
+    if (!notifCount || markingAllRead || readingId) return;
+    setMarkingAllRead(true);
+    setReadError("");
     try {
-      setMarkingAllRead(true);
-      await Promise.allSettled(
-        unreadItems.map((n) => API.patch(`/admin/notifications/${n._id}/read`))
-      );
-      setNotifList((prev) => prev.map((n) => ({ ...n, isRead: true })));
-      setNotifCount(0);
-    } catch (err) {
-      console.error("Failed to mark all notifications as read", err);
+      const res = await API.patch("/admin/activity/mark-all-read");
+      if (res.data?.success !== true) throw new Error("Read update failed");
+      window.dispatchEvent(new Event("admin-activity-updated"));
+    } catch {
+      setReadError("Could not mark all as read. Try again.");
     } finally {
       setMarkingAllRead(false);
     }
   };
 
-  const displayedNotifs = (
-    notifFilter === "unread" ? notifList.filter((n) => !n.isRead) : notifList
-  ).slice(0, 8);
+  const displayedNotifs = (notifFilter === "unread" ? inbox?.unread : inbox?.recent) ?? [];
+  const matchingCount = notifFilter === "unread" ? notifCount : inbox?.totalCount ?? 0;
 
   // ================= OMNI-SEARCH HANDLER =================
   const executeSearch = useCallback(async (query) => {
@@ -479,7 +508,15 @@ export default function Topbar({ theme, toggleTheme, toggleSidebar, toggleCollap
               className={`action-btn notif-btn ${notifOpen ? "notif-btn-active" : ""}`}
               title="Notifications"
               aria-expanded={notifOpen}
-              onClick={() => setNotifOpen((o) => !o)}
+              aria-controls={notifOpen ? "admin-notification-panel" : undefined}
+              aria-label={notifCount ? `Notifications, ${notifCount} unread` : "Notifications"}
+              onClick={() => {
+                if (!notifOpen) {
+                  setReadError("");
+                  fetchNotifications();
+                }
+                setNotifOpen(!notifOpen);
+              }}
             >
               <Bell size={19} />
               {notifCount > 0 && (
@@ -494,7 +531,10 @@ export default function Topbar({ theme, toggleTheme, toggleSidebar, toggleCollap
               {notifOpen && (
                 <Motion.div
                   className="notif-panel"
-                  initial={{ opacity: 0, y: -10, scale: 0.96 }}
+                  id="admin-notification-panel"
+                  role="region"
+                  aria-labelledby="admin-notification-title"
+                  initial={{ opacity: 0, y: -5 }}
                   animate={{ opacity: 1, y: 0, scale: 1 }}
                   exit={{ opacity: 0, y: -8, scale: 0.97 }}
                   transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
@@ -506,10 +546,7 @@ export default function Topbar({ theme, toggleTheme, toggleSidebar, toggleCollap
                         <Bell size={15} />
                       </span>
                       <div className="notif-panel-head-title-wrap">
-                        <span className="notif-panel-title">Notifications</span>
-                        {notifCount > 0 && (
-                          <span className="notif-panel-count">{notifCount} new</span>
-                        )}
+                        <h2 className="notif-panel-title" id="admin-notification-title">Admin Activity</h2>
                       </div>
                     </div>
 
@@ -519,7 +556,8 @@ export default function Topbar({ theme, toggleTheme, toggleSidebar, toggleCollap
                           type="button"
                           className="notif-mark-all-btn"
                           onClick={markAllAsRead}
-                          disabled={markingAllRead}
+                          disabled={markingAllRead || Boolean(readingId)}
+                          aria-label="Mark all as read"
                           title="Mark all as read"
                         >
                           {markingAllRead ? (
@@ -534,7 +572,8 @@ export default function Topbar({ theme, toggleTheme, toggleSidebar, toggleCollap
                         type="button"
                         className="notif-panel-close"
                         onClick={() => setNotifOpen(false)}
-                        title="Close"
+                        title="Close notifications"
+                        aria-label="Close notifications"
                       >
                         <X size={15} />
                       </button>
@@ -543,18 +582,17 @@ export default function Topbar({ theme, toggleTheme, toggleSidebar, toggleCollap
 
                   {/* Quick Filter Switch */}
                   <div className="notif-panel-filter-bar">
-                    <div className="segmented-switch notif-popup-switch" role="tablist" aria-label="Notification filter">
+                    <div className="segmented-switch notif-popup-switch" role="group" aria-label="Notification filter">
                       {[
-                        { id: "unread", label: `Unread (${notifCount})` },
-                        { id: "all", label: `All (${notifList.length})` },
+                        { id: "unread", label: inbox ? `Unread (${notifCount})` : "Unread" },
+                        { id: "all", label: inbox ? `All (${inbox.totalCount})` : "All" },
                       ].map((tab) => {
                         const isActive = notifFilter === tab.id;
                         return (
                           <button
                             key={tab.id}
                             type="button"
-                            role="tab"
-                            aria-selected={isActive}
+                            aria-pressed={isActive}
                             className={`segmented-switch-btn notif-popup-switch-btn ${isActive ? "active" : ""}`}
                             onClick={() => setNotifFilter(tab.id)}
                           >
@@ -573,12 +611,23 @@ export default function Topbar({ theme, toggleTheme, toggleSidebar, toggleCollap
                   </div>
 
                   {/* Body */}
-                  <div className="notif-panel-body">
-                    {notifLoading ? (
+                  {(readError || (inbox && notifError)) && (
+                    <div className="notif-panel-notice" role="status">
+                      <span>{readError || "Could not refresh. Showing the last loaded notifications."}</span>
+                      {notifError && <button type="button" onClick={fetchNotifications}>Retry</button>}
+                    </div>
+                  )}
+                  <div className="notif-panel-body" aria-busy={notifLoading}>
+                    {!inbox && notifError ? (
+                      <div className="notif-panel-empty" role="status">
+                        <p className="notif-empty-title">Could not load notifications</p>
+                        <button type="button" className="notif-panel-retry" onClick={fetchNotifications}>Retry</button>
+                      </div>
+                    ) : !inbox ? (
                       <div className="notif-panel-empty">
                         <span className="notif-spin-icon"><Clock size={20} /></span>
                         <p className="notif-empty-title">Loading updates...</p>
-                        <p className="notif-empty-sub">Syncing latest system & user alerts.</p>
+                        <p className="notif-empty-sub">Fetching the latest records.</p>
                       </div>
                     ) : displayedNotifs.length === 0 ? (
                       <div className="notif-panel-empty">
@@ -586,32 +635,31 @@ export default function Topbar({ theme, toggleTheme, toggleSidebar, toggleCollap
                           {notifFilter === "unread" ? <CheckCheck size={24} /> : <Bell size={24} />}
                         </div>
                         <p className="notif-empty-title">
-                          {notifFilter === "unread" ? "All caught up!" : "No notifications yet"}
+                          {notifFilter === "unread" ? "No unread notifications" : "No notifications yet"}
                         </p>
                         <p className="notif-empty-sub">
                           {notifFilter === "unread"
-                            ? "You have zero unread notifications right now."
-                            : "Incoming admin broadcasts and alerts will appear here."}
+                            ? "Switch to All to see recent notifications."
+                            : "Signups, logins and deletion requests will appear here."}
                         </p>
                       </div>
                     ) : (
                       displayedNotifs.map((n) => {
-                        const typeKey = n.type && TYPE_COLORS[n.type] ? n.type : "GENERAL";
+                        const typeKey = n.type?.toUpperCase() || "GENERAL";
                         const cfg = TYPE_COLORS[typeKey] || TYPE_COLORS.GENERAL;
-                        const summaryText = n.message || n.body || n.description;
+                        const summaryText = n.message;
+                        const date = n.sentAt || n.createdAt;
                         return (
-                          <div
-                            key={n._id}
-                            className={`notif-panel-item ${n.isRead ? "is-read" : "is-unread"}`}
-                            onClick={() => {
-                              if (!n.isRead) markAsRead(n._id);
-                            }}
-                          >
+                          <article key={n._id} className={`notif-panel-item ${n.isRead ? "is-read" : "is-unread"}`}>
                             <div
                               className="notif-panel-item-icon"
                               style={{ background: cfg.bg, color: cfg.color }}
                             >
-                              {n.type === "SYSTEM" ? (
+                              {n.type === "LOGIN" ? (
+                                <User size={15} />
+                              ) : n.type === "SIGNUP" ? (
+                                <Users size={15} />
+                              ) : n.type === "ACCOUNT" || n.type === "SYSTEM" ? (
                                 <Shield size={15} />
                               ) : n.type === "PLAN" ? (
                                 <CreditCard size={15} />
@@ -627,7 +675,7 @@ export default function Topbar({ theme, toggleTheme, toggleSidebar, toggleCollap
                                 <p className="notif-panel-item-title">
                                   {n.title}
                                 </p>
-                                {!n.isRead && <span className="notif-unread-dot" />}
+                                {!n.isRead && <span className="notif-unread-dot" role="img" aria-label="Unread" />}
                               </div>
 
                               {summaryText && (
@@ -641,14 +689,25 @@ export default function Topbar({ theme, toggleTheme, toggleSidebar, toggleCollap
                                 >
                                   {typeKey}
                                 </span>
-                                <span className="notif-panel-item-date">
-                                  {formatNotifTime(n.createdAt || n.sentAt)}
-                                </span>
+                                <time className="notif-panel-item-date" title={formatNotifExactTime(date)}>
+                                  {formatNotifTime(date)}
+                                </time>
                               </div>
                             </div>
 
-                            <ChevronRight size={14} className="notif-item-arrow" />
-                          </div>
+                            {n.isRead ? <span className="notif-read-action-spacer" aria-hidden="true" /> : (
+                              <button
+                                className="notif-read-action"
+                                type="button"
+                                title="Mark as read"
+                                aria-label={`Mark as read: ${n.title}`}
+                                disabled={markingAllRead || Boolean(readingId)}
+                                onClick={() => markAsRead(n._id)}
+                              >
+                                {readingId === n._id ? <Loader2 size={15} className="search-spin" /> : <Check size={15} />}
+                              </button>
+                            )}
+                          </article>
                         );
                       })
                     )}
@@ -656,15 +715,18 @@ export default function Topbar({ theme, toggleTheme, toggleSidebar, toggleCollap
 
                   {/* Footer */}
                   <div className="notif-panel-foot">
+                    {matchingCount > displayedNotifs.length && (
+                      <span className="notif-preview-count">Showing {displayedNotifs.length} of {matchingCount}</span>
+                    )}
                     <button
                       type="button"
                       className="notif-panel-view-all"
                       onClick={() => {
-                        navigate("/dashboard/notifications");
+                        navigate("/dashboard/admin-activity");
                         setNotifOpen(false);
                       }}
                     >
-                      <span>View All Notifications</span>
+                      <span>View all activity</span>
                       <ChevronRight size={14} />
                     </button>
                   </div>

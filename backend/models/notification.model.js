@@ -80,6 +80,9 @@ const notificationSchema = new mongoose.Schema(
             default: null
         },
 
+        // Shared admin inbox state; never changes a viewer's read receipt.
+        adminReadAt: { type: Date, default: null, select: false },
+
         // Optional metadata for linking to specific resources
         metadata: {
             propertyId: {
@@ -122,5 +125,6 @@ const notificationSchema = new mongoose.Schema(
 notificationSchema.index({ targetUser: 1, createdAt: -1 });
 notificationSchema.index({ targetUserType: 1, createdAt: -1 });
 notificationSchema.index({ isActive: 1 });
+notificationSchema.index({ createdAt: -1, _id: -1 });
 
 module.exports = mongoose.model("Notification", notificationSchema);

@@ -3132,3 +3132,53 @@ body.light .dash-recent-mobile-card {
 
 
 
+
+/* Reserve the same date row and plot area for every growth period and load state. */
+.signup-growth-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  height: 1.5rem;
+  min-width: 0;
+  color: var(--text-muted);
+  font-size: 0.78rem;
+  line-height: 1.2;
+}
+
+.signup-growth-meta span:first-child {
+  min-width: 0;
+}
+
+.signup-growth-meta span:last-child {
+  flex: none;
+  font-size: 0.72rem;
+}
+
+.signup-growth-viewport {
+  height: 220px;
+  min-width: 0;
+}
+
+.signup-growth-plot {
+  height: 100%;
+  min-width: 0;
+  animation: signup-growth-reveal 180ms ease-out both;
+}
+
+.signup-growth-placeholder {
+  display: grid;
+  height: 100%;
+  place-items: center;
+  color: var(--text-muted);
+  font-size: 0.85rem;
+}
+
+@keyframes signup-growth-reveal {
+  from { opacity: 0.62; }
+  to { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .signup-growth-plot { animation: none; }
+}

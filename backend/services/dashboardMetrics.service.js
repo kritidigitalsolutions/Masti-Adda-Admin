@@ -151,4 +151,57 @@ async function getRegistrationTotals(User, now = new Date()) {
   return { todayRegistration, yesterdayRegistration, totalRegistration };
 }
 
-module.exports = { getPaidTotals, getRegistrationTotals, getRevenueRange, getRevenueSeries, REVENUE_PERIODS };
+const SIGNUP_WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const SIGNUP_MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+async function getSignupSnapshot(User, period, now = new Date()) {
+  const clock = now.getTime() + IST;
+  const local = new Date(clock);
+  const year = local.getUTCFullYear();
+  const today = utcDay(year, local.getUTCMonth(), local.getUTCDate());
+  const yesterday = today - DAY;
+  const sunday = today - local.getUTCDay() * DAY;
+  const unit = period === "yearly" ? "year" : period === "monthly" ? "month" : "day";
+  const start = unit === "day" ? sunday : utcDay(unit === "year" ? year - 4 : year, 0);
+  const end = unit === "day" ? sunday + 7 * DAY : utcDay(year + 1, 0);
+  const actual = (time) => new Date(time - IST);
+  const bucketKey = (format) => ({
+    $dateToString: { date: "$createdAt", timezone: TIME_ZONE, format },
+  });
+  const byDate = (format) => ({ $group: { _id: bucketKey(format), users: { $sum: 1 } } });
+  const [counts] = await User.aggregate([
+    { $match: { createdAt: { $gte: actual(Math.min(start, yesterday)), $lte: now } } },
+    { $facet: {
+      chart: [
+        { $match: { createdAt: { $gte: actual(start), $lt: actual(end) } } },
+        byDate({ day: "%Y-%m-%d", month: "%Y-%m", year: "%Y" }[unit]),
+      ],
+      recent: [
+        { $match: { createdAt: { $gte: actual(yesterday) } } },
+        byDate("%Y-%m-%d"),
+      ],
+    } },
+  ]);
+  const chart = new Map((counts?.chart ?? []).map(({ _id, users }) => [_id, users]));
+  const recent = new Map((counts?.recent ?? []).map(({ _id, users }) => [_id, users]));
+  const data = [];
+  for (let time = start; time < end; time = addBucket(time, unit)) {
+    const date = new Date(time);
+    const key = keyFor(time, unit);
+    const day = unit === "day" ? SIGNUP_WEEKDAYS[date.getUTCDay()]
+      : unit === "month" ? SIGNUP_MONTHS[date.getUTCMonth()] : key;
+    data.push({ key, day, label: day, users: chart.get(key) ?? 0, isFuture: time > clock });
+  }
+  const todayDate = keyFor(today, "day"), yesterdayDate = keyFor(yesterday, "day");
+  return {
+    data, timeZone: TIME_ZONE, asOf: now.toISOString(),
+    startDate: keyFor(start, "day"), endDate: keyFor(end - DAY, "day"),
+    registrations: {
+      todayDate, yesterdayDate,
+      todayRegistration: recent.get(todayDate) ?? 0,
+      yesterdayRegistration: recent.get(yesterdayDate) ?? 0,
+    },
+  };
+}
+
+module.exports = { getPaidTotals, getRegistrationTotals, getSignupSnapshot, getRevenueRange, getRevenueSeries, REVENUE_PERIODS };
