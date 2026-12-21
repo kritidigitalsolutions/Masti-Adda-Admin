@@ -1,5 +1,6 @@
 const jwt = require("jsonwebtoken");
 const User = require("../models/user.model");
+const { recordAdminActivity } = require("../services/adminActivity.service");
 
 /**
  * POST /api/auth/website-login
@@ -86,6 +87,8 @@ exports.websiteLogin = async (req, res) => {
         expiresIn: process.env.JWT_EXPIRE || "7d",
       }
     );
+
+    if (user.phone !== "+919999999999" && user.status !== "Blocked") void recordAdminActivity("login", user._id, "web");
 
     // 5. Return exact expected JSON structure
     return res.status(200).json({

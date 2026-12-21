@@ -1,5 +1,6 @@
 const mongoose = require("mongoose");
 const DeleteAccountRequest = require("../../models/deleteAccountRequest.model");
+const { recordAdminActivity } = require("../../services/adminActivity.service");
 const User = require("../../models/user.model");
 const Subscription = require("../../models/subscription.model");
 const Watchlist = require("../../models/watchlist.model");
@@ -201,6 +202,7 @@ exports.approveRequest = async (req, res) => {
     request.processedAt = new Date();
     request.processedBy = req.admin?._id || null;
     await request.save();
+    if (request.userPhone !== "+919999999999") void recordAdminActivity("deletionApproved", request._id);
 
     return res.status(200).json({
       success: true,
@@ -239,6 +241,7 @@ exports.rejectRequest = async (req, res) => {
     request.processedAt = new Date();
     request.processedBy = req.admin?._id || null;
     await request.save();
+    if (request.userPhone !== "+919999999999") void recordAdminActivity("deletionRejected", request._id);
 
     return res.status(200).json({
       success: true,

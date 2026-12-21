@@ -2,6 +2,7 @@ const Notification = require("../../models/notification.model");
 const Movie = require("../../models/movie.model");
 const Series = require("../../models/series.model");
 const Plan = require("../../models/plan.model");
+const { getAdminInbox, adminNotificationDto } = require("../../services/adminNotificationInbox.service");
 const { createAndDispatchNotification } = require("../../utils/notification.helper");
 
 /* ─────────────────────────────────────────────────────────────
@@ -96,18 +97,30 @@ exports.sendNotification = async (req, res) => {
 /* ─────────────────────────────────────────────────────────────
    GET /admin/notifications
 ───────────────────────────────────────────────────────────── */
+exports.getNotificationInbox = async (req, res) => {
+  res.set('Cache-Control', 'private, no-store');
+  try {
+    return res.json({ success: true, data: await getAdminInbox(Notification) });
+  } catch (error) {
+    console.error('getNotificationInbox error:', error);
+    return res.status(500).json({ success: false, message: 'Could not load notifications' });
+  }
+};
+
 exports.getNotifications = exports.getAllNotifications = async (req, res) => {
+  res.set('Cache-Control', 'private, no-store');
   try {
     const notifications = await Notification.find()
+      .select("+adminReadAt")
       .populate("targetUser", "name email phone")
       .populate("createdBy", "name email")
-      .sort({ createdAt: -1 })
+      .sort({ createdAt: -1, _id: -1 })
       .lean();
 
     return res.status(200).json({
       success: true,
       count: notifications.length,
-      data: notifications,
+      data: notifications.map(adminNotificationDto),
     });
   } catch (error) {
     console.error("getAllNotifications error:", error);
@@ -122,8 +135,9 @@ exports.getNotifications = exports.getAllNotifications = async (req, res) => {
    GET /admin/notifications/unread-count
 ───────────────────────────────────────────────────────────── */
 exports.getUnreadCount = async (req, res) => {
+  res.set("Cache-Control", "private, no-store");
   try {
-    const count = await Notification.countDocuments({ isRead: false });
+    const count = await Notification.countDocuments({ adminReadAt: null });
     return res.status(200).json({
       success: true,
       unreadCount: count,
@@ -143,6 +157,7 @@ exports.getUnreadCount = async (req, res) => {
 exports.getNotificationById = async (req, res) => {
   try {
     const notification = await Notification.findById(req.params.id)
+      .select("+adminReadAt")
       .populate("targetUser", "name email phone")
       .populate("createdBy", "name email")
       .lean();
@@ -156,7 +171,7 @@ exports.getNotificationById = async (req, res) => {
 
     return res.status(200).json({
       success: true,
-      data: notification,
+      data: adminNotificationDto(notification),
     });
   } catch (error) {
     console.error("getNotificationById error:", error);
@@ -174,9 +189,9 @@ exports.markAsRead = async (req, res) => {
   try {
     const notification = await Notification.findByIdAndUpdate(
       req.params.id,
-      { isRead: true },
+      { $set: { adminReadAt: new Date() } },
       { returnDocument: "after" }
-    );
+    ).select("+adminReadAt").lean();
 
     if (!notification) {
       return res.status(404).json({
@@ -188,7 +203,7 @@ exports.markAsRead = async (req, res) => {
     return res.status(200).json({
       success: true,
       message: "Notification marked as read",
-      data: notification,
+      data: adminNotificationDto(notification),
     });
   } catch (error) {
     console.error("markAsRead error:", error);
@@ -204,7 +219,7 @@ exports.markAsRead = async (req, res) => {
 ───────────────────────────────────────────────────────────── */
 exports.markAllAsRead = async (req, res) => {
   try {
-    await Notification.updateMany({ isRead: false }, { isRead: true });
+    await Notification.updateMany({ adminReadAt: null }, { $set: { adminReadAt: new Date() } });
 
     return res.status(200).json({
       success: true,

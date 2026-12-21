@@ -8,14 +8,18 @@ const {
   getNotifications,
   deleteNotification,
   markAsRead,
-  getUnreadCount
+  getUnreadCount,
+  getNotificationInbox,
+  markAllAsRead
 } = require("../../controllers/admin/notification.controller");
 
 router.use(isAdmin);
 
 router.post("/send", sendNotification);
 router.get("/unread-count", getUnreadCount);
+router.get("/inbox", getNotificationInbox);
 router.get("/", getNotifications);
+router.patch("/mark-all-read", markAllAsRead);
 router.patch("/:id/read", markAsRead);
 router.delete("/:id", deleteNotification);
 

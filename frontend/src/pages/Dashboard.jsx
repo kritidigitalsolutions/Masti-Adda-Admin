@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { motion } from "framer-motion";
+import { motion, useReducedMotion } from "framer-motion";
 import API, { BASE_URL } from "../api/axios";
 import { getInitialsAvatar } from "../utils/avatar";
 import "./Dashboard.css";
@@ -31,10 +31,13 @@ const CHART_COLORS = ["#FF5E1E", "#FF2A6D", "#10B981", "#3B82F6", "#8B5CF6"];
 
 function MinimalChartTip({ active, payload, label }) {
   if (!active || !payload?.length) return null;
-  const count = payload[0]?.value || 0;
+  const point = payload[0]?.payload;
+  const count = point?.users;
+  if (!isCount(count)) return null;
+  const date = point.key?.length === 10 ? shortDate(point.key) : null;
   return (
     <div className="ch-tooltip">
-      <p className="ch-tooltip-label">{label}</p>
+      <p className="ch-tooltip-label">{date ? `${label}, ${date} (IST)` : label}</p>
       <p className="ch-tooltip-val">
         <span className="ch-tooltip-dot"></span>
         {count.toLocaleString("en-IN")} {count === 1 ? "User" : "Users"}
@@ -46,6 +49,9 @@ function MinimalChartTip({ active, payload, label }) {
 const CONTENT_TYPES = [["movies", "Movies"], ["series", "Series"], ["microdramas", "Microdramas"]];
 const numberFormat = new Intl.NumberFormat("en-IN");
 const moneyFormat = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 2 });
+const signupDateFormat = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", timeZone: "UTC" });
+const shortDate = (date) => signupDateFormat.format(new Date(`${date}T00:00:00Z`));
+const isDateKey = (value) => typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value) && Number.isFinite(Date.parse(value));
 const isCount = (value) => Number.isSafeInteger(value) && value >= 0;
 const isAmount = (value) => typeof value === "number" && Number.isFinite(value) && value >= 0;
 const metric = (value, loading, formatter = numberFormat) => loading ? "…" :
@@ -74,6 +80,7 @@ export default function Dashboard() {
   const [timeframe, setTimeframe] = useState("weekly");
   const [growth, setGrowth] = useState(null);
   const [revision, setRevision] = useState(0);
+  const reduceMotion = useReducedMotion();
 
   useEffect(() => {
     const controller = new AbortController();
@@ -83,7 +90,6 @@ export default function Dashboard() {
       content: request("/admin/content/stats").then((r) => r.stats),
       subscriptions: request("/admin/subscription/dashboard-stats").then((r) => r.data),
       payments: request("/admin/subscription/paid-income-stats").then((r) => r.data),
-      registrations: request("/admin/user/registration-stats").then((r) => r.data),
     };
     const keys = Object.keys(requests);
     Promise.allSettled(Object.values(requests)).then((results) => {
@@ -96,24 +102,50 @@ export default function Dashboard() {
 
   useEffect(() => {
     const controller = new AbortController();
-    const finish = (rows) => {
-      if (!controller.signal.aborted) setGrowth({ timeframe, revision, rows });
+    let latestRequest = 0;
+    const load = () => {
+      const request = ++latestRequest;
+      const finish = (snapshot) => {
+        if (request === latestRequest && !controller.signal.aborted) setGrowth({ timeframe, revision, snapshot });
+      };
+      API.get("/admin/user/growth", { params: { period: timeframe }, signal: controller.signal })
+        .then(apiData)
+        .then((snapshot) => {
+          const { data, registrations, startDate, endDate } = snapshot;
+          const valid = Array.isArray(data) && data.every((row) => typeof row?.day === "string" && isCount(row.users))
+            && isCount(registrations?.todayRegistration) && isCount(registrations?.yesterdayRegistration)
+            && isDateKey(registrations?.todayDate) && isDateKey(registrations?.yesterdayDate)
+            && isDateKey(startDate) && isDateKey(endDate);
+          finish(valid ? snapshot : null);
+        })
+        .catch(() => finish(null));
     };
-    API.get("/admin/user/growth", { params: { period: timeframe }, signal: controller.signal })
-      .then(apiData)
-      .then(({ data }) => finish(Array.isArray(data) && data.every((row) =>
-        typeof row?.day === "string" && isCount(row.users)) ? data : null))
-      .catch(() => finish(null));
-    return () => controller.abort();
+    load();
+    // Refresh both signup views together, but only while the dashboard is visible.
+    const refreshIfVisible = () => { if (document.visibilityState === "visible") load(); };
+    const interval = window.setInterval(refreshIfVisible, 60000);
+    document.addEventListener("visibilitychange", refreshIfVisible);
+    return () => {
+      controller.abort();
+      window.clearInterval(interval);
+      document.removeEventListener("visibilitychange", refreshIfVisible);
+    };
   }, [timeframe, revision]);
 
   const refresh = () => { setLoading(true); setRevision((value) => value + 1); };
   const growthLoading = growth?.timeframe !== timeframe || growth.revision !== revision;
-  const GROWTH = growthLoading ? null : growth.rows;
+  // Keep the previous plot and its date range paired until the next response is ready.
+  const signupSnapshot = growth?.snapshot;
+  const growthRange = signupSnapshot && (growth.timeframe === "weekly"
+    ? `${shortDate(signupSnapshot.startDate)} to ${shortDate(signupSnapshot.endDate)} | Sun-Sat (IST)`
+    : growth.timeframe === "monthly"
+      ? `Jan to Dec ${signupSnapshot.startDate.slice(0, 4)} (IST)`
+      : `${signupSnapshot.startDate.slice(0, 4)} to ${signupSnapshot.endDate.slice(0, 4)} (IST)`);
+  const GROWTH = signupSnapshot?.data.map((point) => ({ ...point, users: point.isFuture ? null : point.users }));
   const users = Array.isArray(stats.accounts?.users) ? stats.accounts.users : null;
-  const totalUsersCount = isCount(stats.accounts?.total) ? stats.accounts.total : stats.registrations?.totalRegistration;
+  const totalUsersCount = isCount(stats.accounts?.total) ? stats.accounts.total : undefined;
   const subscriptionStats = stats.subscriptions || {};
-  const registrationStats = stats.registrations || {};
+  const registrationStats = signupSnapshot?.registrations || {};
   const incomeStats = stats.payments || {};
   const contentStats = CONTENT_TYPES.every(([key]) => isCount(stats.content?.[key]))
     ? CONTENT_TYPES.map(([key, name]) => ({ name, value: stats.content[key] })) : null;
@@ -214,7 +246,7 @@ export default function Dashboard() {
               <div className="sub-icon"><Sun size={16} /></div>
               <div>
                 <div className="sub-label">Today’s Signups (IST)</div>
-                <div className="sub-val">{metric(registrationStats.todayRegistration, loading)}</div>
+                <div className="sub-val">{metric(registrationStats.todayRegistration, growthLoading && !signupSnapshot)}</div>
               </div>
             </div>
 
@@ -222,7 +254,7 @@ export default function Dashboard() {
               <div className="sub-icon"><CalendarDays size={16} /></div>
               <div>
                 <div className="sub-label">Yesterday’s Signups (IST)</div>
-                <div className="sub-val">{metric(registrationStats.yesterdayRegistration, loading)}</div>
+                <div className="sub-val">{metric(registrationStats.yesterdayRegistration, growthLoading && !signupSnapshot)}</div>
               </div>
             </div>
 
@@ -296,7 +328,7 @@ export default function Dashboard() {
               <TrendingUp size={16} className="box-icon text-gold" />
               <h3>User Growth Trend</h3>
             </div>
-            <div className="segmented-switch dash-timeframe-switch">
+            <div className="segmented-switch dash-timeframe-switch" role="group" aria-label="User growth period">
               {[
                 { key: "weekly", label: "Weekly" },
                 { key: "monthly", label: "Monthly" },
@@ -306,13 +338,14 @@ export default function Dashboard() {
                   key={item.key}
                   type="button"
                   className={`segmented-switch-btn ${timeframe === item.key ? "active" : ""}`}
+                  aria-pressed={timeframe === item.key}
                   onClick={() => setTimeframe(item.key)}
                 >
                   {timeframe === item.key && (
                     <motion.div
                       layoutId="activeTimeframePill"
                       className="segmented-switch-active-bg"
-                      transition={{ type: "spring", stiffness: 450, damping: 32 }}
+                      transition={reduceMotion ? { duration: 0 } : { duration: 0.2, ease: "easeOut" }}
                     />
                   )}
                   <span className="segmented-switch-btn-text">{item.label}</span>
@@ -320,45 +353,55 @@ export default function Dashboard() {
               ))}
             </div>
           </div>
+          <div className="signup-growth-meta">
+            <span>{growthRange || "Signup dates (IST)"}</span>
+            <span role="status">{growthLoading && signupSnapshot ? "Updating..." : ""}</span>
+          </div>
           <div className="chart-container">
-            {growthLoading || !GROWTH?.length ? (
-              <div className="tbl-placeholder">{growthLoading ? "Loading signups…" : GROWTH ? "No signup history" : "Signup history unavailable"}</div>
-            ) : <ResponsiveContainer width="100%" height={220}>
-              <AreaChart data={GROWTH} margin={{ top: 10, right: 10, left: -24, bottom: 0 }}>
-                <defs>
-                  <linearGradient id="dashGrowthGrad" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#FFD11A" stopOpacity={0.35} />
-                    <stop offset="95%" stopColor="#FFD11A" stopOpacity={0} />
-                  </linearGradient>
-                </defs>
-                <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" vertical={false} />
-                <XAxis
-                  dataKey="day"
-                  stroke="var(--text-muted)"
-                  tick={{ fill: "var(--text-muted)", fontSize: 11 }}
-                  axisLine={false}
-                  tickLine={false}
-                  interval={0}
-                />
-                <YAxis
-                  allowDecimals={false}
-                  domain={[0, "auto"]}
-                  stroke="var(--text-muted)"
-                  tick={{ fill: "var(--text-muted)", fontSize: 11 }}
-                  axisLine={false}
-                  tickLine={false}
-                />
-                <Tooltip content={<MinimalChartTip />} cursor={{ stroke: "var(--border2)", strokeWidth: 1 }} />
-                <Area
-                  type="monotone"
-                  dataKey="users"
-                  stroke="#FFD11A"
-                  strokeWidth={2.5}
-                  fill="url(#dashGrowthGrad)"
-                  activeDot={{ r: 5, fill: "#FFD11A", stroke: "var(--bg2)", strokeWidth: 2 }}
-                />
-              </AreaChart>
-            </ResponsiveContainer>}
+            <div className="signup-growth-viewport" aria-busy={growthLoading}>
+              {!GROWTH?.length ? (
+                <div className="signup-growth-placeholder">{growthLoading ? "Loading signups..." : GROWTH ? "No signup history" : "Signup history unavailable"}</div>
+              ) : <div className="signup-growth-plot" key={growth.timeframe}>
+                <ResponsiveContainer width="100%" height="100%">
+                  <AreaChart data={GROWTH} margin={{ top: 10, right: 10, left: -24, bottom: 0 }}>
+                    <defs>
+                      <linearGradient id="dashGrowthGrad" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="5%" stopColor="#FFD11A" stopOpacity={0.35} />
+                        <stop offset="95%" stopColor="#FFD11A" stopOpacity={0} />
+                      </linearGradient>
+                    </defs>
+                    <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" vertical={false} />
+                    <XAxis
+                      dataKey="day"
+                      stroke="var(--text-muted)"
+                      tick={{ fill: "var(--text-muted)", fontSize: 11 }}
+                      axisLine={false}
+                      tickLine={false}
+                      interval={growth.timeframe === "monthly" ? "preserveStartEnd" : 0}
+                    />
+                    <YAxis
+                      allowDecimals={false}
+                      domain={[0, "auto"]}
+                      stroke="var(--text-muted)"
+                      tick={{ fill: "var(--text-muted)", fontSize: 11 }}
+                      axisLine={false}
+                      tickLine={false}
+                    />
+                    <Tooltip content={<MinimalChartTip />} cursor={{ stroke: "var(--border2)", strokeWidth: 1 }} />
+                    <Area
+                      type="monotone"
+                      dataKey="users"
+                      isAnimationActive={false}
+                      dot={GROWTH.filter((point) => point.users !== null).length === 1 ? { r: 4, fill: "#FFD11A" } : false}
+                      stroke="#FFD11A"
+                      strokeWidth={2.5}
+                      fill="url(#dashGrowthGrad)"
+                      activeDot={{ r: 5, fill: "#FFD11A", stroke: "var(--bg2)", strokeWidth: 2 }}
+                    />
+                  </AreaChart>
+                </ResponsiveContainer>
+              </div>}
+            </div>
           </div>
         </div>
 

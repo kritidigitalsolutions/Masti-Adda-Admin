@@ -2,6 +2,7 @@ const jwt = require("jsonwebtoken");
 
 const OTP = require("../models/user.otp.model");
 const User = require("../models/user.model");
+const { recordAdminActivity } = require("../services/adminActivity.service");
 
 const { admin } = require("../config/firebase");
 const { OAuth2Client } = require("google-auth-library");
@@ -371,6 +372,7 @@ exports.verifyOtp = async (req, res) => {
         phone: normalizedPhone,
         role: "USER",
       });
+      if (!isDummyOtpPhone(normalizedPhone)) void recordAdminActivity("signup", user._id, "phone");
     }
 
     const rawFcmToken =
@@ -420,6 +422,7 @@ exports.verifyOtp = async (req, res) => {
 
     // Existing user - generate token after verifying
     const token = generateUserToken(user);
+    if (!isDummyOtpPhone(normalizedPhone) && user.status !== "Blocked") void recordAdminActivity("login", user._id, "phone");
 
     return res.status(200).json({
       success: true,
@@ -481,6 +484,7 @@ exports.googleLogin = async (req, res) => {
     let userName = name || "";
     let userPhoto = photoUrl || picture || "";
     let userGoogleId = googleId || "";
+    let verifiedEmail = null;
 
     // 1. Check if token is a Google OAuth Access Token (starts with ya29.)
     if (incomingToken && incomingToken.startsWith("ya29.")) {
@@ -490,6 +494,7 @@ exports.googleLogin = async (req, res) => {
         });
 
         if (googleRes.data) {
+          verifiedEmail = googleRes.data.email || null;
           userEmail = googleRes.data.email || userEmail;
           userName = googleRes.data.name || userName;
           userPhoto = googleRes.data.picture || userPhoto;
@@ -508,12 +513,14 @@ exports.googleLogin = async (req, res) => {
             audience: process.env.GOOGLE_CLIENT_ID,
           });
           const payload = ticket.getPayload();
+          verifiedEmail = payload.email || null;
           userEmail = payload.email || userEmail;
           userName = payload.name || userName;
           userPhoto = payload.picture || userPhoto;
           userGoogleId = payload.sub || userGoogleId;
         } else {
           const decodedToken = await admin.auth().verifyIdToken(incomingToken);
+          verifiedEmail = decodedToken.email || null;
           userEmail = decodedToken.email || userEmail;
           userName = decodedToken.name || userName;
           userPhoto = decodedToken.picture || userPhoto;
@@ -525,6 +532,7 @@ exports.googleLogin = async (req, res) => {
         try {
           if (admin && admin.auth) {
             const decodedToken = await admin.auth().verifyIdToken(incomingToken);
+            verifiedEmail = decodedToken.email || null;
             userEmail = decodedToken.email || userEmail;
             userName = decodedToken.name || userName;
             userPhoto = decodedToken.picture || userPhoto;
@@ -625,6 +633,9 @@ exports.googleLogin = async (req, res) => {
 
     // Generate App JWT Token
     const appToken = generateUserToken(user);
+    if (verifiedEmail?.trim().toLowerCase() === normalizedEmail && user.email?.toLowerCase() === normalizedEmail && user.status !== "Blocked" && !isDummyOtpPhone(user.phone)) {
+      void recordAdminActivity(isNewUser ? "signup" : "login", user._id, "google");
+    }
 
     return res.status(200).json({
       success: true,

@@ -364,6 +364,7 @@ app.use("/api/watchlist", watchlistRoutes);
 const adminNotificationRoutes = require("./routes/admin/notification.routes");
 const userNotificationRoutes = require("./routes/user/notification.routes");
 app.use("/api/admin/notifications", adminNotificationRoutes);
+app.use("/api/admin/activity", require("./routes/admin/activity.routes"));
 app.use("/api/notifications", userNotificationRoutes);
 
 //interactions routes
