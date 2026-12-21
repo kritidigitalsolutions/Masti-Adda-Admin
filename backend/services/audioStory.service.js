@@ -192,7 +192,7 @@ const getHomeFeed = async (userId = null) => {
       }));
 
       return {
-        category: cat,
+        categories: cat._id,
         stories: mappedStories,
       };
     })

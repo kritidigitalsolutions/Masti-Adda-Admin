@@ -5,17 +5,17 @@ const companyInfoSchema = new mongoose.Schema(
     companyName: {
       type: String,
       trim: true,
-      default: "Masti Adda OTT",
+      default: "",
     },
     tagline: {
       type: String,
       trim: true,
-      default: "The ultimate destination for premium entertainment. Watch the latest web series, movies, and originals anytime, anywhere.",
+      default: "",
     },
     supportEmail: {
       type: String,
       trim: true,
-      default: "support@mastiadda.in",
+      default: "",
     },
     supportPhone: {
       type: String,
@@ -27,12 +27,12 @@ const companyInfoSchema = new mongoose.Schema(
     address: {
       type: String,
       trim: true,
-      default: "16-A/802, Near Mother Dairy Vasundhara",
+      default: "",
     },
     addressLine1: {
       type: String,
       trim: true,
-      default: "16-A/802, Near Mother Dairy Vasundhara",
+      default: "",
     },
     addressLine2: {
       type: String,
@@ -42,49 +42,49 @@ const companyInfoSchema = new mongoose.Schema(
     city: {
       type: String,
       trim: true,
-      default: "Ghaziabad",
+      default: "",
     },
     state: {
       type: String,
       trim: true,
-      default: "Uttar Pradesh",
+      default: "",
     },
     country: {
       type: String,
       trim: true,
-      default: "India",
+      default: "",
     },
     postalCode: {
       type: String,
       trim: true,
-      default: "201012",
+      default: "",
     },
 
     // Geo-Location & Maps
     latitude: {
       type: Number,
-      default:19.186,
+      default: null,
     },
     longitude: {
       type: Number,
-      default:72.855,
+      default: null,
     },
     googleMapUrl: {
       type: String,
       trim: true,
-      default: "https://maps.google.com/?q=16-A%2F802+Near+Mother+Dairy+Vasundhara+Ghaziabad+Uttar+Pradesh+201012",
+      default: "",
     },
 
     // Branding & Legal
     copyrightText: {
       type: String,
       trim: true,
-      default: "© 2026 Masti Adda OTT All Rights Reserved",
+      default: "",
     },
     poweredBy: {
       type: String,
       trim: true,
-      default: "POWERED BY Prism Media Networks Private Limited",
+      default: "",
     },
 
     // Social Links

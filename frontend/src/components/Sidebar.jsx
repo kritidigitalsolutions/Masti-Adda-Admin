@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import "./Sidebar.css";
 import { NavLink } from "react-router-dom";
 // import { BarChart3, Users, UserX, Plus, Film, FileText, HelpCircle, CreditCard, Settings, LogOut } from "lucide-react";
-import { X, BarChart3, Users, UserX, Plus, Film, FileText, HelpCircle, CreditCard, Settings, Star, Bell, MessageSquare, Clapperboard, MapPin, Layers, Smartphone, Image as ImageIcon, Headphones, ChevronLeft, ChevronRight, LayoutTemplate } from "lucide-react";
+import { X, BarChart3, Users, UserX, Plus, Film, FileText, HelpCircle, CreditCard, Settings, Star, Bell, MessageSquare, Clapperboard, MapPin, Layers, Smartphone, Image as ImageIcon, Headphones, ChevronLeft, ChevronRight, LayoutTemplate, Tag, Ticket } from "lucide-react";
 
 const NAV = [
   { id: "dashboard", label: "Dashboard", icon: BarChart3, color: "#FF7A1A" },
@@ -22,7 +22,8 @@ const NAV = [
   // { id: "dramas", label: "Short Dramas", icon: Clapperboard, color: "#8b5cf6" },
   // { id: "ratings", label: "Ratings", icon: Star, color: "#facc15" },
   { id: "plans", label: "Subscription Plans", icon: CreditCard, color: "#ec4899" },
-  // { id: "promo", label: "Promo&Voucher", icon: CreditCard, color: "#ec4899" },
+  { id: "promo", label: "Promo Codes", icon: Tag, color: "#e88439" },
+  { id: "vouchers", label: "Vouchers", icon: Ticket, color: "#8b5cf6" },
   { id: "pricing", label: "Subscribed Users", icon: CreditCard, color: "#ec4899" },
   { id: "notifications", label: "Notifications", icon: Bell, color: "#f59e0b" },
   // { id: "support", label: "Support", icon: MessageSquare, color: "#06b6d4" },

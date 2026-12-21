@@ -12,6 +12,28 @@ import {
   Activity, Upload, Layers, Flame, RefreshCw, AlertTriangle, CheckCircle2, XCircle, Info, ShieldAlert, AlertCircle
 } from "lucide-react";
 
+const savedPoster = (item) => [item?.poster, item?.posterUrl].find(value => typeof value === "string" && value.trim())?.trim() || "";
+
+function PosterImage({ sources, className, label }) {
+  const [index, setIndex] = useState(0);
+  const url = sources[index];
+  return <span className={"catalog-poster " + className}>
+    {url ? <img key={url} src={url} alt={label} loading="lazy" decoding="async"
+      onError={() => setIndex(current => current + 1)} /> : <span className="catalog-poster-missing" role="img"
+      aria-label={sources.length ? "Poster unavailable" : "No poster saved"}
+      title={sources.length ? "Poster unavailable" : "No poster saved"}><Film size={18} aria-hidden="true" /></span>}
+  </span>;
+}
+
+function CatalogPoster({ item, resolve, className = "catalog-poster-thumb", preview }) {
+  const values = preview !== undefined ? [preview] : [item?.poster, item?.posterUrl];
+  const sources = [...new Set(values
+    .filter(value => typeof value === "string" && value.trim())
+    .map(value => resolve(value.trim())))];
+  return <PosterImage key={JSON.stringify(sources)} sources={sources} className={className}
+    label={className === "catalog-poster-thumb" ? "" : (item?.title ? item.title + " poster" : "Poster preview")} />;
+}
+
 /* ===================== PAGINATION COMPONENT ===================== */
 const Pagination = ({ currentPage, totalPages, totalItems, onPageChange }) => {
   if (totalPages <= 1) return null;
@@ -144,33 +166,15 @@ export default function Content() {
     });
   };
 
-  const [stats, setStats] = useState({
-    totalItems: 0,
-    moviesCount: 0,
-    seriesCount: 0,
-    microdramasCount: 0,
-  });
-
+  const [stats, setStats] = useState(null);
   const fetchContentStats = async () => {
     try {
-      const [mRes, sRes, mdRes] = await Promise.all([
-        API.get("/admin/movies?page=1&limit=1"),
-        API.get("/admin/series?page=1&limit=1"),
-        API.get("/admin/microdramas?page=1&limit=1"),
-      ]);
-      const mTotal = mRes.data.total || (mRes.data.movies || []).length || 0;
-      const sTotal = sRes.data.total || (sRes.data.series || []).length || 0;
-      const mdTotal = mdRes.data.total || (mdRes.data.microdramas || []).length || 0;
-      setStats({
-        moviesCount: mTotal,
-        seriesCount: sTotal,
-        microdramasCount: mdTotal,
-        totalItems: mTotal + sTotal + mdTotal,
-      });
-    } catch (err) {
-      console.error("Failed to fetch content stats:", err);
-    }
+      const { data } = await API.get("/admin/content/stats");
+      if (!data.success || !data.stats) throw new Error("Invalid catalog stats");
+      setStats({ totalItems: data.stats.total, moviesCount: data.stats.movies, seriesCount: data.stats.series, microdramasCount: data.stats.microdramas });
+    } catch { setStats(null); }
   };
+  const count = (value) => Number.isSafeInteger(value) ? value.toLocaleString("en-IN") : "Unavailable";
 
   useEffect(() => {
     fetchContentStats();
@@ -185,13 +189,12 @@ export default function Content() {
   const [data, setData] = useState([]);
   const [loading, setLoading] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
-  const [searchResults, setSearchResults] = useState(null); // null = not searching
-  const [isSearching, setIsSearching] = useState(false);
 
   // Pagination state
   const [currentPage, setCurrentPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
-  const [totalItems, setTotalItems] = useState(0);
+  const [totalItems, setTotalItems] = useState(null);
+  const [catalogError, setCatalogError] = useState(false);
 
   const [categories, setCategories] = useState([]);
 
@@ -225,7 +228,6 @@ export default function Content() {
 
 
   const videoRef = useRef(null);
-  const searchTimeout = useRef(null);
 
   const getFullUrl = (url) => {
     if (!url) return "";
@@ -255,12 +257,10 @@ export default function Content() {
   useEffect(() => {
     const controller = new AbortController();
     fetchData(controller.signal);
-    setSearchQuery("");
-    setSearchResults(null);
     return () => {
       controller.abort();
     };
-  }, [contentType, currentPage]);
+  }, [contentType, currentPage, searchQuery, adultFilter]);
 
   useEffect(() => {
     const fetchCategories = async () => {
@@ -292,52 +292,32 @@ export default function Content() {
   /* ===================== DATA FETCH ===================== */
   const fetchData = async (signal) => {
     setLoading(true);
+    setCatalogError(false);
     try {
-      if (contentType === "all") {
-        // Fetch all three content types in parallel
-        const [moviesRes, seriesRes, microdramasRes] = await Promise.all([
-          API.get(`/admin/movies?page=1&limit=100`, { signal }),
-          API.get(`/admin/series?page=1&limit=100`, { signal }),
-          API.get(`/admin/microdramas?page=1&limit=100`, { signal }),
-        ]);
-        const movies = (moviesRes.data.movies || []).map(m => ({ ...m, _type: "movie" }));
-        const series = (seriesRes.data.series || []).map(s => ({ ...s, _type: "series" }));
-        const microdramas = (microdramasRes.data.microdramas || []).map(md => ({ ...md, _type: "microdrama" }));
-        const combined = [...movies, ...series, ...microdramas];
-        setData(combined);
-        setTotalPages(1);
-        setTotalItems(combined.length);
-      } else {
-        const endpoint = contentType === "movies" ? "/admin/movies" :
-          contentType === "series" ? "/admin/series" :
-            contentType === "microdramas" ? "/admin/microdramas" :
-              "/admin/movies";
-        const res = await API.get(`${endpoint}?page=${currentPage}&limit=10`, { signal });
-
-        const key = contentType === "movies" ? "movies" :
-          contentType === "series" ? "series" :
-            contentType === "microdramas" ? "microdramas" :
-              "movies";
-        setData(res.data[key] || []);
-        setTotalPages(res.data.pages || 1);
-        setTotalItems(res.data.total || 0);
-      }
-
-      setSelectedSeries(null);
-      setEpisodes([]);
-    } catch (err) {
-      if (err.name !== "CanceledError") {
-        console.error(err);
-        setData([]);
-      }
+      const { data: response } = await API.get("/admin/content/catalog", { params: {
+        type: contentType, page: currentPage, limit: 10, audience: adultFilter, q: searchQuery.trim(),
+      }, signal });
+      if (signal?.aborted) return;
+      if (!response.success || !Array.isArray(response.items) || !Number.isSafeInteger(response.total)) throw new Error("Invalid catalog response");
+      setData(response.items);
+      setTotalPages(response.pages);
+      setTotalItems(response.total);
+      if (currentPage > response.pages) setCurrentPage(response.pages);
+    } catch (error) {
+      if (signal?.aborted) return;
+      console.error(error);
+      setCatalogError(true);
+      setData([]);
+      setTotalPages(1);
+      setTotalItems(null);
+    } finally {
+      if (!signal?.aborted) setLoading(false);
     }
-    setLoading(false);
   };
 
-
-  const fetchEpisodes = async (seriesId) => {
+  const fetchEpisodes = async (seriesId, itemType) => {
     try {
-      const epEndpoint = contentType === "microdramas" ? `/admin/microdramas-episodes/${seriesId}` : `/admin/episodes?seriesId=${seriesId}`;
+      const epEndpoint = itemType === "microdrama" || contentType === "microdramas" ? `/admin/microdramas-episodes/${seriesId}` : `/admin/episodes?seriesId=${seriesId}`;
       const res = await API.get(epEndpoint);
       const eps = res.data.episodes || [];
       setEpisodes(eps);
@@ -346,7 +326,6 @@ export default function Content() {
       const maxS = eps.length > 0 ? Math.max(...eps.map(e => e.seasonNumber)) : 0;
       setSelectedSeries(prev => prev ? { ...prev, totalSeasons: Math.max(prev.totalSeasons || 0, maxS) } : prev);
       setData(prevData => prevData.map(s => s._id === seriesId ? { ...s, totalSeasons: Math.max(s.totalSeasons || 0, maxS) } : s));
-      setSearchResults(prev => prev ? prev.map(s => s._id === seriesId ? { ...s, totalSeasons: Math.max(s.totalSeasons || 0, maxS) } : s) : prev);
     } catch (err) {
       console.error(err);
       setEpisodes([]);
@@ -355,64 +334,13 @@ export default function Content() {
 
 
   /* ===================== SEARCH ===================== */
-  const handleSearchChange = (e) => {
-    const q = e.target.value;
-    setSearchQuery(q);
-    if (searchTimeout.current) clearTimeout(searchTimeout.current);
-    if (!q.trim()) { setSearchResults(null); return; }
-    searchTimeout.current = setTimeout(() => doSearch(q.trim()), 400);
-  };
-
-  const doSearch = async (q) => {
-    setIsSearching(true);
-    try {
-      if (contentType === "all") {
-        const encoded = encodeURIComponent(q);
-        const [moviesRes, seriesRes, microdramasRes] = await Promise.all([
-          API.get(`/admin/movies/search?q=${encoded}`),
-          API.get(`/admin/series/search?q=${encoded}`),
-          API.get(`/admin/microdramas/search?q=${encoded}`),
-        ]);
-        const movies = (moviesRes.data.results || []).map(m => ({ ...m, _type: "movie" }));
-        const series = (seriesRes.data.results || []).map(s => ({ ...s, _type: "series" }));
-        const microdramas = (microdramasRes.data.results || []).map(md => ({ ...md, _type: "microdrama" }));
-        setSearchResults([...movies, ...series, ...microdramas]);
-      } else {
-        const endpoint = contentType === "movies" ? `/admin/movies/search?q=${encodeURIComponent(q)}` :
-          contentType === "series" ? `/admin/series/search?q=${encodeURIComponent(q)}` :
-            `/admin/microdramas/search?q=${encodeURIComponent(q)}`;
-        const res = await API.get(endpoint);
-        setSearchResults(res.data.results || []);
-      }
-    } catch (err) {
-      // Fallback to local search if admin search endpoint doesn't exist
-      const localResults = data.filter(item =>
-        item.title.toLowerCase().includes(q.toLowerCase())
-      );
-      setSearchResults(localResults);
-    }
-    setIsSearching(false);
-  };
-
-
-  const clearSearch = () => {
-    setSearchQuery("");
-    setSearchResults(null);
-  };
-
-  const displayData = searchResults !== null ? searchResults : data;
-
-  // Adult sub-filter: isHide only applies when is18plus is true
-  const filteredDisplayData = displayData.filter(item => {
-    if (adultFilter === "adult") return item.is18plus === true;
-    if (adultFilter === "non-adult") return item.is18plus !== true;
-    return true; // "all"
-  });
+  const clearSearch = () => { setSearchQuery(""); setCurrentPage(1); };
+  const filteredDisplayData = data;
 
   /* ===================== SERIES / EPISODES ===================== */
   const handleSeriesClick = (series) => {
     setSelectedSeries(series);
-    fetchEpisodes(series._id);
+    fetchEpisodes(series._id, series._type);
     setCollapsedSeasons({});
     setEpisodeSearchQuery("");
   };
@@ -533,7 +461,7 @@ export default function Content() {
       banner: null,
       trailer: null,
       video: null,
-      posterUrl: item.poster || "",
+      posterUrl: savedPoster(item),
       bannerUrl: item.banner || "",
       trailerUrl: item.trailerUrl || "",
       videoUrl: item.videoUrl || ""
@@ -633,7 +561,7 @@ export default function Content() {
       }
 
       // 2. Direct upload poster
-      let posterUrl = uploadData.posterUrl !== undefined ? uploadData.posterUrl : (editData.poster || selectedItem?.poster || "");
+      let posterUrl = uploadData.posterUrl !== undefined ? uploadData.posterUrl : (savedPoster(editData) || savedPoster(selectedItem));
       if (uploadData.poster) {
         posterUrl = await uploadToBunny(uploadData.poster, typeFolder, "posters");
       }
@@ -791,9 +719,7 @@ export default function Content() {
 
     // 1. Instant local state update (0ms UI latency)
     setData(prev => prev.map(x => x._id === item._id ? { ...x, isPublished: updatedIsPublished } : x));
-    if (searchResults) {
-      setSearchResults(prev => prev.map(x => x._id === item._id ? { ...x, isPublished: updatedIsPublished } : x));
-    }
+
 
     // 2. Background API persistence with exact item route
     try {
@@ -809,9 +735,6 @@ export default function Content() {
       console.error("Failed to update status on server:", err);
       // Revert local state on error
       setData(prev => prev.map(x => x._id === item._id ? { ...x, isPublished: originalStatus } : x));
-      if (searchResults) {
-        setSearchResults(prev => prev.map(x => x._id === item._id ? { ...x, isPublished: originalStatus } : x));
-      }
       showCustomAlert("Failed to save toggle state to server.", "Update Failed", "danger");
     }
   };
@@ -826,7 +749,7 @@ export default function Content() {
 
     const action = hideValue ? "hide" : "unhide";
     const confirmed = await showCustomConfirm(
-      `This will ${action} all ${adultItems.length} item(s) marked as 18+. Continue?`,
+      `This will ${action} the ${adultItems.length} item(s) marked as 18+ on this page. Continue?`,
       "Content Visibility Confirmation",
       "warning",
       "Continue",
@@ -852,11 +775,9 @@ export default function Content() {
 
       // Update local state
       setData(prev => prev.map(x => x.is18plus ? { ...x, isHide: hideValue } : x));
-      if (searchResults) {
-        setSearchResults(prev => prev.map(x => x.is18plus ? { ...x, isHide: hideValue } : x));
-      }
     } catch (err) {
       console.error(err);
+      fetchData();
       showCustomAlert("Bulk action failed: " + (err.response?.data?.message || err.message), "Action Failed", "danger");
     } finally {
       setBulkHiding(false);
@@ -1067,7 +988,7 @@ export default function Content() {
               <Layers size={15} />
             </div>
           </div>
-          <div className="kpi-value">{stats.totalItems.toLocaleString()}</div>
+          <div className="kpi-value">{count(stats?.totalItems)}</div>
           <div className="kpi-footer" style={{ color: "var(--text-muted)" }}>
             Total media items in library
           </div>
@@ -1080,7 +1001,7 @@ export default function Content() {
               <Film size={15} />
             </div>
           </div>
-          <div className="kpi-value" style={{ color: "#3B82F6" }}>{stats.moviesCount.toLocaleString()}</div>
+          <div className="kpi-value" style={{ color: "#3B82F6" }}>{count(stats?.moviesCount)}</div>
           <div className="kpi-footer" style={{ color: "#3B82F6" }}>
             Feature films & titles
           </div>
@@ -1093,7 +1014,7 @@ export default function Content() {
               <Tv size={15} />
             </div>
           </div>
-          <div className="kpi-value" style={{ color: "#6366F1" }}>{stats.seriesCount.toLocaleString()}</div>
+          <div className="kpi-value" style={{ color: "#6366F1" }}>{count(stats?.seriesCount)}</div>
           <div className="kpi-footer" style={{ color: "#6366F1" }}>
             Episodic series & seasons
           </div>
@@ -1106,7 +1027,7 @@ export default function Content() {
               <Flame size={15} />
             </div>
           </div>
-          <div className="kpi-value" style={{ color: "#10B981" }}>{stats.microdramasCount.toLocaleString()}</div>
+          <div className="kpi-value" style={{ color: "#10B981" }}>{count(stats?.microdramasCount)}</div>
           <div className="kpi-footer" style={{ color: "#10B981" }}>
             Short-form drama content
           </div>
@@ -1135,6 +1056,7 @@ export default function Content() {
                   className={`segmented-switch-btn ${isActive ? "active" : ""}`}
                   onClick={() => {
                     setContentType(tab.key);
+                    setSelectedSeries(null);
                     setCurrentPage(1);
                   }}
                 >
@@ -1159,8 +1081,7 @@ export default function Content() {
               placeholder={contentType === "all" ? "Search all content..." : `Search ${contentType}...`}
               onSearchChange={(q) => {
                 setSearchQuery(q);
-                if (!q.trim()) { setSearchResults(null); return; }
-                doSearch(q.trim());
+                setCurrentPage(1);
               }}
               onClear={clearSearch}
               initialValue={searchQuery}
@@ -1182,7 +1103,7 @@ export default function Content() {
                   <button
                     key={key}
                     type="button"
-                    onClick={() => setAdultFilter(key)}
+                    onClick={() => { setAdultFilter(key); setCurrentPage(1); }}
                     className={`segmented-switch-btn ${isActive ? "active" : ""}`}
                   >
                     {isActive && (
@@ -1199,7 +1120,7 @@ export default function Content() {
             </div>
             {adultFilter === "adult" && (
               <div style={{ display: "flex", alignItems: "center", gap: 8, marginLeft: 10 }}>
-                <label className="switch-container" title="Hide All 18+ Content">
+                <label className="switch-container" title="Hide 18+ on This Page">
                   <input
                     type="checkbox"
                     className="switch-input"
@@ -1210,20 +1131,16 @@ export default function Content() {
                   <span className="switch-slider"></span>
                 </label>
                 <span style={{ fontSize: "0.8rem", fontWeight: 600, color: "var(--text-muted)" }}>
-                  {bulkHiding ? "Updating..." : "Hide All 18+ Content"}
+                  {bulkHiding ? "Updating..." : "Hide 18+ on This Page"}
                 </span>
               </div>
             )}
           </div>
         </div>
 
-        {/* Search status */}
-        {isSearching && <p style={{ color: "var(--text-muted)", fontSize: "0.9rem" }}>Searching...</p>}
-        {searchResults !== null && !isSearching && (
-          <p style={{ color: "var(--text-muted)", fontSize: "0.85rem", marginBottom: 12 }}>
-            {searchResults.length} result{searchResults.length !== 1 ? "s" : ""} for "{searchQuery}"
-            <button className="link-btn" onClick={clearSearch} style={{ marginLeft: 8 }}>Clear</button>
-          </p>
+        {catalogError && <p className="pg-sub" role="status">Catalog unavailable. Use Refresh to try again.</p>}
+        {searchQuery && !loading && Number.isSafeInteger(totalItems) && (
+          <p className="pg-sub">{count(totalItems)} matching records</p>
         )}
 
         {/* ========== ALL CONTENT TABLE ========== */}
@@ -1231,7 +1148,7 @@ export default function Content() {
           <div className="table-section">
             <div className="section-head" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "16px" }}>
               <h3 style={{ margin: 0 }}><Layers size={20} /> All Content Library</h3>
-              <span style={{ fontSize: "0.85rem", color: "var(--text-muted)", fontWeight: 600 }}>{totalItems} Total Items</span>
+              <span style={{ fontSize: "0.85rem", color: "var(--text-muted)", fontWeight: 600 }}>{count(totalItems)} Total Items</span>
             </div>
             {loading ? <p>Loading...</p> : (
               <div className="tbl-wrap">
@@ -1250,29 +1167,15 @@ export default function Content() {
                   </thead>
                   <tbody>
                     {filteredDisplayData.length === 0 ? (
-                       <tr><td colSpan={8} style={{ textAlign: "center", padding: "30px", color: "var(--text-muted)" }}>No content found</td></tr>
+                       <tr><td colSpan={8} style={{ textAlign: "center", padding: "30px", color: "var(--text-muted)" }}>{catalogError ? "Catalog unavailable" : "No content found"}</td></tr>
                     ) : filteredDisplayData.map(item => (
                       <tr key={item._id}>
                         <td>
                           <div className="tbl-media-cell">
-                            <div className="thumb-popular-wrap">
-                              {item.poster ? (
-                                <img
-                                  src={getFullUrl(item.poster)}
-                                  alt=""
-                                  className="thumb-img"
-                                  onError={(e) => {
-                                    e.currentTarget.onerror = null;
-                                    e.currentTarget.style.display = "none";
-                                  }}
-                                />
-                              ) : (
-                                <Film size={18} style={{ color: "var(--text-muted)" }} />
-                              )}
-                              {item.isPopular && <span className="thumb-popular-tape">🔥 Popular</span>}
-                            </div>
-                            <div>
+                            <CatalogPoster item={item} resolve={getFullUrl} />
+                            <div className="catalog-title-meta">
                               <div className="media-title">{item.title}</div>
+                              {item.isPopular && <span className="catalog-popular-badge">Popular</span>}
                               <div className="media-sub">{item.duration || (item.totalSeasons ? `${item.totalSeasons} Season(s)` : "")}</div>
                               {isLocked(item) && (
                                 <div className="media-lock-date">
@@ -1311,6 +1214,7 @@ export default function Content() {
                 </table>
               </div>
             )}
+            <Pagination currentPage={currentPage} totalPages={totalPages} totalItems={totalItems} onPageChange={setCurrentPage} />
           </div>
         )}
 
@@ -1319,7 +1223,7 @@ export default function Content() {
           <div className="table-section">
             <div className="section-head" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "16px" }}>
               <h3 style={{ margin: 0 }}><Film size={20} /> Movies Library</h3>
-              <span style={{ fontSize: "0.85rem", color: "var(--text-muted)", fontWeight: 600 }}>{totalItems} Total Movies</span>
+              <span style={{ fontSize: "0.85rem", color: "var(--text-muted)", fontWeight: 600 }}>{count(totalItems)} Total Movies</span>
             </div>
             {loading ? <p>Loading...</p> : (
               <div className="tbl-wrap">
@@ -1338,29 +1242,15 @@ export default function Content() {
                   </thead>
                   <tbody>
                     {filteredDisplayData.length === 0 ? (
-                      <tr><td colSpan={8} style={{ textAlign: "center", padding: "30px", color: "var(--text-muted)" }}>No content found</td></tr>
+                      <tr><td colSpan={8} style={{ textAlign: "center", padding: "30px", color: "var(--text-muted)" }}>{catalogError ? "Catalog unavailable" : "No content found"}</td></tr>
                     ) : filteredDisplayData.map(movie => (
                       <tr key={movie._id}>
                         <td>
                           <div className="tbl-media-cell">
-                            <div className="thumb-popular-wrap">
-                              {movie.poster ? (
-                                <img
-                                  src={getFullUrl(movie.poster)}
-                                  alt=""
-                                  className="thumb-img"
-                                  onError={(e) => {
-                                    e.currentTarget.onerror = null;
-                                    e.currentTarget.style.display = "none";
-                                  }}
-                                />
-                              ) : (
-                                <Film size={18} style={{ color: "var(--text-muted)" }} />
-                              )}
-                              {movie.isPopular && <span className="thumb-popular-tape">🔥 Popular</span>}
-                            </div>
-                            <div>
+                            <CatalogPoster item={movie} resolve={getFullUrl} />
+                            <div className="catalog-title-meta">
                               <div className="media-title">{movie.title}</div>
+                              {movie.isPopular && <span className="catalog-popular-badge">Popular</span>}
                               <div className="media-sub">{movie.duration || "Movie"}</div>
                               {isLocked(movie) && (
                                 <div className="media-lock-date">
@@ -1409,7 +1299,7 @@ export default function Content() {
           <div className="table-section">
             <div className="section-head" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "16px" }}>
               <h3 style={{ margin: 0 }}><Tv size={20} /> {contentType === "series" ? "Series" : "Microdramas"} Library</h3>
-              <span style={{ fontSize: "0.85rem", color: "var(--text-muted)", fontWeight: 600 }}>{totalItems} Total {contentType === "series" ? "Series" : "Microdramas"}</span>
+              <span style={{ fontSize: "0.85rem", color: "var(--text-muted)", fontWeight: 600 }}>{count(totalItems)} Total {contentType === "series" ? "Series" : "Microdramas"}</span>
             </div>
             {loading ? <p>Loading...</p> : (
               <div className="tbl-wrap">
@@ -1428,29 +1318,15 @@ export default function Content() {
                   </thead>
                   <tbody>
                     {filteredDisplayData.length === 0 ? (
-                      <tr><td colSpan={8} style={{ textAlign: "center", padding: "30px", color: "var(--text-muted)" }}>No content found</td></tr>
+                      <tr><td colSpan={8} style={{ textAlign: "center", padding: "30px", color: "var(--text-muted)" }}>{catalogError ? "Catalog unavailable" : "No content found"}</td></tr>
                     ) : filteredDisplayData.map(series => (
                       <tr key={series._id}>
                         <td>
                           <div className="tbl-media-cell">
-                            <div className="thumb-popular-wrap">
-                              {series.poster ? (
-                                <img
-                                  src={getFullUrl(series.poster)}
-                                  alt=""
-                                  className="thumb-img"
-                                  onError={(e) => {
-                                    e.currentTarget.onerror = null;
-                                    e.currentTarget.style.display = "none";
-                                  }}
-                                />
-                              ) : (
-                                <Tv size={18} style={{ color: "var(--text-muted)" }} />
-                              )}
-                              {series.isPopular && <span className="thumb-popular-tape">🔥 Popular</span>}
-                            </div>
-                            <div>
+                            <CatalogPoster item={series} resolve={getFullUrl} />
+                            <div className="catalog-title-meta">
                               <div className="media-title">{series.title}</div>
+                              {series.isPopular && <span className="catalog-popular-badge">Popular</span>}
                               <div className="media-sub">{series.totalSeasons ? `${series.totalSeasons} Season(s)` : contentType === "microdramas" ? "Microdrama" : "Series"}</div>
                               {isLocked(series) && (
                                 <div className="media-lock-date">
@@ -1469,7 +1345,7 @@ export default function Content() {
                           <span className="seasons-count-tag">
                             {contentType === "microdramas"
                               ? `${series.episodesCount || series.totalEpisodes || 1} Eps`
-                              : `${series.totalSeasons || 1} Seasons`}
+                              : `${series.totalSeasons ?? 0} Seasons`}
                           </span>
                         </td>
                         <td style={{ textAlign: "center" }}>{renderStatusToggle(series)}</td>
@@ -2161,7 +2037,7 @@ export default function Content() {
                     </p>
                   )}
                   {(() => {
-                    const posterPreview = uploadData.posterPreview || (uploadData.posterUrl !== undefined ? uploadData.posterUrl : (editData?.poster || selectedItem?.poster || ""));
+                    const posterPreview = uploadData.posterPreview || (uploadData.posterUrl !== undefined ? uploadData.posterUrl : (savedPoster(editData) || savedPoster(selectedItem)));
                     const bannerPreview = uploadData.bannerPreview || (uploadData.bannerUrl !== undefined ? uploadData.bannerUrl : (editData?.banner || selectedItem?.banner || ""));
                     const trailerPreview = uploadData.trailerUrl !== undefined ? uploadData.trailerUrl : (editData?.trailerUrl || selectedItem?.trailerUrl || "");
                     const videoPreview = uploadData.videoUrl !== undefined ? uploadData.videoUrl : (editData?.videoUrl || selectedItem?.videoUrl || "");
@@ -2180,12 +2056,7 @@ export default function Content() {
                           </div>
                           {posterPreview && (
                             <div style={{ marginBottom: 10, display: "flex", alignItems: "center", gap: 12, padding: "8px 12px", background: "var(--bg3)", borderRadius: 8, border: "1px solid var(--border)" }}>
-                              <img
-                                src={getFullUrl(posterPreview)}
-                                alt="Poster Preview"
-                                style={{ width: 44, height: 60, objectFit: "cover", borderRadius: 4, border: "1px solid rgba(255,255,255,0.1)", flexShrink: 0 }}
-                                onError={(e) => { e.target.style.display = "none"; }}
-                              />
+                              <CatalogPoster preview={posterPreview} resolve={getFullUrl} className="catalog-poster-edit" />
                               <div style={{ flex: 1, minWidth: 0 }}>
                                 <div style={{ fontSize: "0.8rem", fontWeight: 600, color: "var(--text-main)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                                   {uploadData.poster ? uploadData.poster.name : posterPreview}
@@ -2206,7 +2077,7 @@ export default function Content() {
                             className="form-input"
                             style={{ marginTop: 8 }}
                             placeholder="Or Paste URL"
-                            value={uploadData.posterUrl !== undefined ? uploadData.posterUrl : (editData?.poster || "")}
+                            value={uploadData.posterUrl !== undefined ? uploadData.posterUrl : savedPoster(editData)}
                             onChange={e => handleUploadChange("posterUrl", e.target.value)}
                           />
                         </div>
@@ -2482,11 +2353,7 @@ export default function Content() {
 
                 {/* Overlapping Poster & Info */}
                 <div className="side-drawer-meta-header">
-                  <img
-                    src={getFullUrl(selectedItem.poster)}
-                    alt=""
-                    className="side-drawer-poster"
-                  />
+                  <CatalogPoster item={selectedItem} resolve={getFullUrl} className="side-drawer-poster" />
                   <div className="side-drawer-info">
                     <div className="side-drawer-badges-row">
                       <span className="side-drawer-type-badge">

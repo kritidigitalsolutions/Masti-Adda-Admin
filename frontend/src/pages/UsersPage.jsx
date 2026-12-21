@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-import { motion } from "framer-motion";
 import API, { API_BASE_URL } from "../api/axios";
 import { 
   Users, RefreshCw, User, CheckCircle, AlertCircle, Search, 
@@ -14,8 +13,23 @@ import { getInitialsAvatar } from "../utils/avatar";
 import "./Dashboard.css";
 import "./UsersPage.css";
 
+function UserStatus({ blocked }) {
+  return <span className={"users-status-pill" + (blocked ? " is-blocked" : "")}>{blocked ? "Blocked" : "Active"}</span>;
+}
+
+function UserCodeClaim({ claim }) {
+  if (!claim?.code || !["voucher", "promo"].includes(claim.type)) {
+    return <span className="user-table-muted">{claim === undefined ? "Not available" : "No claim"}</span>;
+  }
+  return <span className="user-claim-value">
+    <span className={"user-claim-kind " + claim.type}>{claim.type === "voucher" ? "Voucher" : "Promo"}</span>
+    <code>{claim.code}</code>
+  </span>;
+}
+
 export default function UsersPage() {
   const [users, setUsers] = useState([]);
+  const [usersUnavailable, setUsersUnavailable] = useState(false);
   const [search, setSearch] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [subFilter, setSubFilter] = useState(""); // "" | "subscribed" | "unsubscribed"
@@ -132,7 +146,10 @@ export default function UsersPage() {
     if (!editingUser) return;
     setSavingEdit(true);
     try {
-      const res = await API.patch(`/admin/users/${editingUser._id}`, editForm);
+      const payload = { ...editForm };
+      if (payload.plan === (editingUser.plan || "Free")) delete payload.plan;
+      if (!editingUser.authProvider && payload.authProvider === "PHONE") delete payload.authProvider;
+      const res = await API.patch(`/admin/users/${editingUser._id}`, payload);
       if (res.data.success) {
         const updated = res.data.user;
         setUsers(prev => prev.map(u => u._id === updated._id ? { ...u, ...updated } : u));
@@ -140,6 +157,7 @@ export default function UsersPage() {
           setSelected(prev => ({ ...prev, ...updated }));
         }
         setEditingUser(null);
+        fetchUsers();
         showAlert("Success", "User account updated successfully.");
       }
     } catch (err) {
@@ -165,6 +183,7 @@ export default function UsersPage() {
 
   const fetchUsers = async (currentPage = page, currentSearch = debouncedSearch, currentSubFilter = subFilter) => {
     setLoading(true);
+    setUsersUnavailable(false);
     try {
       const res = await API.get("/admin/users", {
         params: {
@@ -174,7 +193,8 @@ export default function UsersPage() {
           subFilter: currentSubFilter,
         },
       });
-      setUsers(res.data.users || []);
+      if (!res.data.success || !Array.isArray(res.data.users)) throw new Error("Invalid users response");
+      setUsers(res.data.users);
       setSelectedUserIds(new Set());
       setTotalPages(res.data.pages || 1);
       setTotalUsers(res.data.total || 0);
@@ -182,6 +202,7 @@ export default function UsersPage() {
       setBlockedCount(res.data.blocked || 0);
     } catch (err) {
       console.error(err);
+      setUsersUnavailable(true);
       setUsers([]);
       setSelectedUserIds(new Set());
       setTotalPages(1);
@@ -238,8 +259,8 @@ export default function UsersPage() {
       "Email": u.email || "N/A",
       "Phone": u.phone || "N/A",
       "Joined Date": u.createdAt ? new Date(u.createdAt).toLocaleDateString("en-IN") : "N/A",
-      "Auth Method": u.authProvider || "PHONE",
-      "Subscription Plan": u.plan || "Free",
+      "Auth Method": u.authProvider || "Not recorded",
+      "Subscription Plan": u.plan || (u.hasActiveSubscription ? "Plan unavailable" : "No active plan"),
       "Status": u.status || "Active"
     })));
 
@@ -275,8 +296,8 @@ export default function UsersPage() {
       u.email || "N/A",
       u.phone || "N/A",
       u.createdAt ? new Date(u.createdAt).toLocaleDateString("en-IN") : "N/A",
-      u.authProvider || "PHONE",
-      u.plan || "Free",
+      u.authProvider || "Not recorded",
+      u.plan || (u.hasActiveSubscription ? "Plan unavailable" : "No active plan"),
       u.status || "Active"
     ]);
 
@@ -382,7 +403,7 @@ export default function UsersPage() {
               <User size={15} />
             </div>
           </div>
-          <div className="kpi-value">{totalUsers.toLocaleString()}</div>
+          <div className="kpi-value">{loading ? "..." : usersUnavailable ? "Unavailable" : (activeCount + blockedCount).toLocaleString("en-IN")}</div>
           <div className="kpi-footer" style={{ color: "var(--text-muted)" }}>
             Total user accounts on platform
           </div>
@@ -395,7 +416,7 @@ export default function UsersPage() {
               <CheckCircle size={15} />
             </div>
           </div>
-          <div className="kpi-value" style={{ color: "#10B981" }}>{activeCount.toLocaleString()}</div>
+          <div className="kpi-value" style={{ color: "#10B981" }}>{loading ? "..." : usersUnavailable ? "Unavailable" : activeCount.toLocaleString("en-IN")}</div>
           <div className="kpi-footer" style={{ color: "#10B981" }}>
             Accounts in good standing
           </div>
@@ -408,7 +429,7 @@ export default function UsersPage() {
               <AlertCircle size={15} />
             </div>
           </div>
-          <div className="kpi-value" style={{ color: "#F43F5E" }}>{blockedCount.toLocaleString()}</div>
+          <div className="kpi-value" style={{ color: "#F43F5E" }}>{loading ? "..." : usersUnavailable ? "Unavailable" : blockedCount.toLocaleString("en-IN")}</div>
           <div className="kpi-footer" style={{ color: "#F43F5E" }}>
             Restricted / Banned accounts
           </div>
@@ -417,69 +438,22 @@ export default function UsersPage() {
 
       {/* Main Content Box & Toolbar */}
       <div className="content-box users-content-card">
-        {/* Toolbar Row */}
-        <div className="search-row users-toolbar">
-          <div className="users-toolbar-left">
-            {/* Search Input */}
-            <div className="search-field users-search-field">
-              <Search size={15} style={{ color: "var(--text-muted)", flexShrink: 0 }} />
-              <input 
-                placeholder="Search by name, email or phone..." 
-                value={search}
-                onChange={e => setSearch(e.target.value)} 
-                style={{ fontSize: "0.84rem" }}
-              />
-            </div>
-            
-            {/* Subscription Filter Segmented Toggle Switch */}
-            <div className="segmented-switch users-sub-switch">
-              {[
-                { value: "", label: "All Users" },
-                { value: "subscribed", label: "Subscribed" },
-                { value: "unsubscribed", label: "Free / Unsubscribed" },
-              ].map((opt) => (
-                <button
-                  key={opt.value}
-                  type="button"
-                  className={`segmented-switch-btn ${subFilter === opt.value ? "active" : ""}`}
-                  onClick={() => { setSubFilter(opt.value); setPage(1); }}
-                >
-                  {subFilter === opt.value && (
-                    <motion.div
-                      layoutId="activeUsersSubFilterPill"
-                      className="segmented-switch-active-bg"
-                      transition={{ type: "spring", stiffness: 450, damping: 32 }}
-                    />
-                  )}
-                  <span className="segmented-switch-btn-text">{opt.label}</span>
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {/* Export & Actions Group */}
+        <div className="users-list-header">
+          <h2>User accounts</h2>
           <div className="users-export-group">
-            {selectedUserIds.size > 0 && (
-              <span className="users-selected-count">
-                <strong style={{ color: "var(--primary)" }}>{selectedUserIds.size}</strong> selected
-              </span>
-            )}
-            <button
-              onClick={handleExportExcel}
-              className="users-export-btn excel"
-              title={selectedUserIds.size > 0 ? "Export selected users to Excel" : "Export current page users to Excel"}
-            >
-              <FileSpreadsheet size={15} />
-              <span>{selectedUserIds.size > 0 ? "Export Selected" : "Excel"}</span>
-            </button>
-            <button
-              onClick={handleExportPDF}
-              className="users-export-btn pdf"
-              title={selectedUserIds.size > 0 ? "Export selected users to PDF" : "Export current page users to PDF"}
-            >
-              <FileText size={15} />
-              <span>PDF</span>
-            </button>
+            {!!selectedUserIds.size && <span className="users-selected-count">{selectedUserIds.size} selected</span>}
+            <button type="button" onClick={handleExportExcel} className="users-export-btn excel" title="Export selected or current-page users to Excel"><FileSpreadsheet size={15} /> Excel</button>
+            <button type="button" onClick={handleExportPDF} className="users-export-btn pdf" title="Export selected or current-page users to PDF"><FileText size={15} /> PDF</button>
+          </div>
+        </div>
+        <div className="users-list-controls">
+          <label className="search-field users-search-field">
+            <Search size={15} aria-hidden="true" />
+            <input type="search" placeholder="Search name, email or phone" aria-label="Search users" value={search} onChange={e => setSearch(e.target.value)} />
+          </label>
+          <div className="users-filter-chips" role="group" aria-label="Filter by subscription">
+            {[["", "All users"], ["subscribed", "Subscribed"], ["unsubscribed", "No subscription"]].map(([value, label]) =>
+              <button type="button" key={value} aria-pressed={subFilter === value} onClick={() => {setSubFilter(value); setPage(1);}}>{label}</button>)}
           </div>
         </div>
 
@@ -491,35 +465,40 @@ export default function UsersPage() {
           </div>
         ) : (
           <>
-            <div className="tbl-wrap users-desktop-table">
-              <table className="tbl">
+            <div className="users-desktop-table">
+                            <table className="tbl users-table" aria-label="User accounts">
+                <colgroup>
+                  <col className="users-col-select" /><col className="users-col-index" />
+                  <col className="users-col-name" /><col className="users-col-contact" /><col className="users-col-account" />
+                  <col className="users-col-plan" /><col className="users-col-status" /><col className="users-col-actions" />
+                </colgroup>
                 <thead>
                   <tr>
-                    <th style={{ width: "32px", textAlign: "center" }}>
+                    <th className="users-table-select" scope="col">
                       <input
                         type="checkbox"
+                        aria-label="Select all users on this page"
                         checked={isAllSelected}
                         onChange={handleToggleSelectAll}
                         style={{ cursor: "pointer" }}
                       />
                     </th>
-                    <th style={{ width: "36px" }}>#</th>
-                    <th>User</th>
-                    <th>Email / Phone</th>
-                    <th>Joined Date</th>
-                    <th>Auth Provider</th>
-                    <th>Plan</th>
-                    <th>Status</th>
-                    <th style={{ width: "160px", minWidth: "160px", textAlign: "center", verticalAlign: "middle" }}>Actions</th>
+                    <th scope="col">#</th>
+                    <th scope="col">User</th>
+                    <th scope="col">Email / Phone</th>
+                    <th scope="col">Account</th>
+                    <th scope="col">Plan / Latest claim</th>
+                    <th scope="col">Status</th>
+                    <th scope="col" className="users-table-actions">Actions</th>
                   </tr>
                 </thead>
                 <tbody>
                   {users.length === 0 ? (
                     <tr>
-                      <td colSpan={9}>
+                      <td colSpan={8}>
                         <div className="empty-state" style={{ padding: "36px 0" }}>
                           <User size={28} style={{ color: "var(--text-muted)", opacity: 0.5, marginBottom: 6 }} />
-                          <p style={{ fontSize: "0.85rem" }}>No user accounts found matching criteria</p>
+                          <p style={{ fontSize: "0.85rem" }}>{usersUnavailable ? "User accounts unavailable" : "No user accounts found matching criteria"}</p>
                         </div>
                       </td>
                     </tr>
@@ -528,16 +507,16 @@ export default function UsersPage() {
                       const itemIndex = (page - 1) * limit + i + 1;
                       const avatarSrc = u.profileImage || u.profilePic || u.avatar || u.photo;
                       const fallbackAvatar = getInitialsAvatar(u.name || u.email || "User");
-                      const isSubscribed = u.plan && u.plan !== "Free";
+                      const isSubscribed = u.hasActiveSubscription === true;
 
                       return (
                         <tr key={u._id || i}>
-                          <td style={{ textAlign: "center" }}>
+                          <td className="users-table-select">
                             <input
                               type="checkbox"
+                              aria-label={"Select " + (u.name || "user")}
                               checked={selectedUserIds.has(u._id)}
                               onChange={() => handleToggleSelectUser(u._id)}
-                              style={{ cursor: "pointer" }}
                             />
                           </td>
                           <td style={{ color: "var(--text-muted)", fontWeight: 600, fontSize: "0.78rem" }}>
@@ -559,47 +538,27 @@ export default function UsersPage() {
                             </div>
                           </td>
                           <td>
-                            <div style={{ display: "flex", flexDirection: "column" }}>
-                              <span style={{ color: "var(--text-soft)", fontSize: "0.82rem" }}>{u.email || "—"}</span>
-                              {u.phone && <span style={{ color: "var(--text-muted)", fontSize: "0.72rem" }}>{u.phone}</span>}
+                            <div className="users-table-contact">
+                              {u.email && <span>{u.email}</span>}
+                              {formatPhone(u.phone) !== "Not Provided" && <small>{formatPhone(u.phone)}</small>}
+                              {!u.email && formatPhone(u.phone) === "Not Provided" && <span className="user-table-muted">No contact recorded</span>}
                             </div>
                           </td>
-                          <td style={{ color: "var(--text-muted)", fontSize: "0.78rem" }}>
-                            {u.createdAt ? new Date(u.createdAt).toLocaleDateString("en-IN", { day: 'numeric', month: 'short', year: 'numeric' }) : "—"}
+                          <td>
+                            <div className="users-table-account">
+                              <span>{u.createdAt ? new Date(u.createdAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) : "Not recorded"}</span>
+                              <small>{u.authProvider || "Sign-in not recorded"}</small>
+                            </div>
                           </td>
                           <td>
-                            <span className="badge" style={{ 
-                              background: "var(--bg3)", 
-                              color: "var(--text-soft)", 
-                              border: "1px solid var(--border)", 
-                              textTransform: "uppercase", 
-                              fontSize: "0.68rem",
-                              fontWeight: 600
-                            }}>
-                              {u.authProvider || "PHONE"}
-                            </span>
+                            <div className="users-plan-stack">
+                              <span className={isSubscribed ? "users-plan-current" : "user-table-muted"}>{u.plan || (isSubscribed ? "Plan unavailable" : "No active plan")}</span>
+                              <UserCodeClaim claim={u.latestCodeClaim} />
+                            </div>
                           </td>
-                          <td>
-                            <span className="badge" style={{
-                              background: isSubscribed ? "rgba(255, 94, 30, 0.14)" : "var(--bg3)",
-                              color: isSubscribed ? (document.body.classList.contains("light") ? "#ea580c" : "#FF5E1E") : "var(--text-muted)",
-                              border: "1px solid " + (isSubscribed ? "rgba(255, 94, 30, 0.4)" : "var(--border)"),
-                              padding: "2px 6px",
-                              borderRadius: "4px",
-                              fontSize: "0.68rem",
-                              fontWeight: 700,
-                              textTransform: "uppercase"
-                            }}>
-                              {u.plan || "Free"}
-                            </span>
-                          </td>
-                          <td>
-                            <span className={`badge ${u.status === "Blocked" ? "badge-blocked" : "badge-active"}`}>
-                              {u.status === "Blocked" ? "Blocked" : "Active"}
-                            </span>
-                          </td>
-                          <td style={{ width: "160px", minWidth: "160px", textAlign: "center", verticalAlign: "middle", padding: "10px 8px" }}>
-                            <div className="tbl-actions" style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", gap: "6px", flexWrap: "nowrap", margin: "0 auto", width: "100%" }}>
+                          <td><UserStatus blocked={u.status === "Blocked"} /></td>
+                          <td className="users-table-actions">
+                            <div className="tbl-actions users-table-buttons">
                               <button 
                                 className="icon-btn view" 
                                 onClick={() => setSelected(u)} 
@@ -655,7 +614,7 @@ export default function UsersPage() {
               {users.length === 0 ? (
                 <div className="empty-state" style={{ padding: "32px 12px" }}>
                   <User size={28} style={{ color: "var(--text-muted)", opacity: 0.5, marginBottom: 6 }} />
-                  <p style={{ fontSize: "0.85rem" }}>No user accounts found matching criteria</p>
+                  <p style={{ fontSize: "0.85rem" }}>{usersUnavailable ? "User accounts unavailable" : "No user accounts found matching criteria"}</p>
                 </div>
               ) : (
                 <>
@@ -680,7 +639,7 @@ export default function UsersPage() {
                     const itemIndex = (page - 1) * limit + i + 1;
                     const avatarSrc = u.profileImage || u.profilePic || u.avatar || u.photo;
                     const fallbackAvatar = getInitialsAvatar(u.name || u.email || "User");
-                    const isSubscribed = u.plan && u.plan !== "Free";
+                    const isSubscribed = u.hasActiveSubscription === true;
 
                     return (
                       <div key={u._id || i} className="users-mobile-card">
@@ -704,14 +663,12 @@ export default function UsersPage() {
                             </div>
                             <div className="users-mobile-user-meta">
                               <h4 className="users-mobile-name">{u.name || "Unnamed User"}</h4>
-                              <div className="users-mobile-contact">{u.email || "—"}</div>
-                              {u.phone && <div className="users-mobile-phone">{u.phone}</div>}
+                              {u.email && <div className="users-mobile-contact">{u.email}</div>}
+                              {formatPhone(u.phone) !== "Not Provided" && <div className="users-mobile-phone">{formatPhone(u.phone)}</div>}
                             </div>
                           </div>
 
-                          <span className={`badge ${u.status === "Blocked" ? "badge-blocked" : "badge-active"}`} style={{ flexShrink: 0 }}>
-                            {u.status === "Blocked" ? "Blocked" : "Active"}
-                          </span>
+                          <UserStatus blocked={u.status === "Blocked"} />
                         </div>
 
                         <div className="users-mobile-meta-row">
@@ -725,7 +682,7 @@ export default function UsersPage() {
                             fontWeight: 700,
                             textTransform: "uppercase"
                           }}>
-                            {u.plan || "Free"}
+                            {u.plan || (u.hasActiveSubscription ? "Plan unavailable" : "No active plan")}
                           </span>
                           <span className="badge" style={{
                             background: "var(--bg3)",
@@ -735,13 +692,17 @@ export default function UsersPage() {
                             fontSize: "0.68rem",
                             fontWeight: 600
                           }}>
-                            {u.authProvider || "PHONE"}
+                            {u.authProvider || "Not recorded"}
                           </span>
                           <span className="users-mobile-joined">
                             Joined {u.createdAt ? new Date(u.createdAt).toLocaleDateString("en-IN", { day: 'numeric', month: 'short', year: 'numeric' }) : "—"}
                           </span>
                         </div>
 
+                        <div className="users-mobile-claim">
+                          <span>Latest code claim</span>
+                          <UserCodeClaim claim={u.latestCodeClaim} />
+                        </div>
                         <div className="users-mobile-card-foot">
                           <span className="users-mobile-index">#{itemIndex}</span>
                           <div className="users-mobile-actions">
@@ -877,13 +838,17 @@ export default function UsersPage() {
               <div className="up-min-row">
                 <span className="up-min-label">Subscription Tier</span>
                 <span className="up-min-val" style={{ color: selected.plan && selected.plan !== "Free" ? "var(--primary)" : "inherit" }}>
-                  {selected.plan || "Free"}
+                  {selected.plan || (selected.hasActiveSubscription ? "Plan unavailable" : "No active plan")}
                 </span>
+              </div>
+              <div className="up-min-row">
+                <span className="up-min-label">Latest code claim</span>
+                <UserCodeClaim claim={selected.latestCodeClaim} />
               </div>
 
               <div className="up-min-row">
                 <span className="up-min-label">Auth Method</span>
-                <span className="up-min-val" style={{ textTransform: "uppercase" }}>{selected.authProvider || "PHONE"}</span>
+                <span className="up-min-val" style={{ textTransform: "uppercase" }}>{selected.authProvider || "Not recorded"}</span>
               </div>
 
               <div className="up-min-row">

@@ -2,6 +2,59 @@ const mongoose = require("mongoose");
 const Subscription = require("../../models/subscription.model");
 const User = require("../../models/user.model");
 const Payment = require("../../models/payment.model");
+const { getPaidTotals, getRevenueSeries, REVENUE_PERIODS } = require("../../services/dashboardMetrics.service");
+
+// Dashboard reads do not expire, create or update customer records.
+exports.getDashboardSubscriptionStats = async (_req, res) => {
+  try {
+    const now = new Date();
+    const [totalUsers, subscribedRows, expirySubscriptionCount, cancelledSubscriptionCount] = await Promise.all([
+      User.countDocuments(),
+      Subscription.aggregate([
+        { $match: { status: "active", endDate: { $gte: now }, user: { $ne: null } } },
+        { $group: { _id: "$user" } },
+        { $lookup: { from: User.collection.name, localField: "_id", foreignField: "_id", as: "account" } },
+        { $match: { "account.0": { $exists: true } } },
+        { $count: "total" },
+      ]),
+      Subscription.countDocuments({ $or: [{ status: "expired" }, { status: "active", endDate: { $lt: now } }] }),
+      Subscription.countDocuments({ status: "cancelled" }),
+    ]);
+    const totalSubscribedUsers = subscribedRows[0]?.total ?? 0;
+    return res.json({ success: true, data: {
+      totalSubscribedUsers,
+      totalNotSubscribedUsers: Math.max(0, totalUsers - totalSubscribedUsers),
+      expirySubscriptionCount,
+      cancelledSubscriptionCount,
+    } });
+  } catch (error) {
+    console.error("Dashboard subscription stats failed", error);
+    return res.status(500).json({ success: false, message: "Subscription stats unavailable" });
+  }
+};
+
+exports.getDashboardRevenueSeries = async (req, res) => {
+  const period = req.query.period ?? "week";
+  if (!REVENUE_PERIODS.includes(period)) {
+    return res.status(400).json({ success: false, message: "Invalid revenue period" });
+  }
+  try {
+    return res.json({ success: true, data: await getRevenueSeries(Payment, period) });
+  } catch (error) {
+    console.error("Dashboard revenue chart failed", error);
+    return res.status(500).json({ success: false, message: "Revenue chart unavailable" });
+  }
+};
+
+exports.getDashboardPaidIncomeStats = async (_req, res) => {
+  try {
+    return res.json({ success: true, data: await getPaidTotals(Payment) });
+  } catch (error) {
+    console.error("Dashboard paid income stats failed", error);
+    return res.status(500).json({ success: false, message: "Payment stats unavailable" });
+  }
+};
+
 
 
 // =====================================================
@@ -338,8 +391,9 @@ exports.getIncomeStats =
 // =====================================================
 exports.getAllSubscriptions = async (req, res) => {
   try {
-    // auto cleanup
-    await expireOldSubscriptions();
+    const now = new Date();
+    const accessStatus = (sub) => !sub ? null :
+      sub.status === "active" && sub.endDate && sub.endDate < now ? "expired" : sub.status;
 
     // 1. Fetch all Payment records populated with user, plan, and linked subscription
     const payments = await Payment.find()
@@ -362,14 +416,11 @@ exports.getAllSubscriptions = async (req, res) => {
       subByTxn.set(String(s._id), s);
     }
 
-    const seenTxnIds = new Set();
+    const seenSubscriptionIds = new Set();
     const formattedList = [];
 
     // Map all Payment records
     for (const p of payments) {
-      if (p.clientTxnId) seenTxnIds.add(String(p.clientTxnId));
-      if (p.paymentId) seenTxnIds.add(String(p.paymentId));
-
       const linkedSub = (p.subscription && p.subscription.startDate)
         ? p.subscription
         : (p.subscription ? subByTxn.get(String(p.subscription)) : null)
@@ -377,25 +428,30 @@ exports.getAllSubscriptions = async (req, res) => {
           || (p.paymentId ? subByTxn.get(String(p.paymentId)) : null)
           || null;
 
-      let displayStatus = p.status;
-      if (p.status === "success") {
-        displayStatus = linkedSub ? linkedSub.status : "active";
-      }
+      const access = accessStatus(linkedSub);
+      if (p.status === "success" && linkedSub) seenSubscriptionIds.add(String(linkedSub._id));
+      const displayStatus = p.status === "success" ? access || "paid_no_access" : p.status;
 
       formattedList.push({
         _id: p._id,
         user: p.user,
         plan: p.plan,
         amount: p.amount,
-        currency: p.currency || "INR",
-        paymentGateway: p.paymentGateway || "SabPaisa",
+        paidAmount: p.status === "success" ? p.amount : null,
+        currency: p.currency || null,
+        paymentGateway: p.paymentGateway || null,
+        accessStatus: access,
+        paidAt: p.paidAt || null,
         status: displayStatus,
         rawPaymentStatus: p.status,
         subscriptionId: p.clientTxnId,
-        paymentId: p.paymentId || p.clientTxnId,
+        paymentId: p.paymentId || null,
         clientTxnId: p.clientTxnId,
         merchantTxnId: p.merchantTxnId,
         startDate: linkedSub?.startDate || p.paidAt || p.createdAt,
+        planStartDate: p.status === "success" ? linkedSub?.startDate || null : null,
+        promoCode: p.status === "success" ? linkedSub?.promoCode || p.promoCode || null : null,
+        voucherCode: p.status === "success" ? linkedSub?.voucherCode || null : null,
         endDate: linkedSub?.endDate || null,
         createdAt: p.createdAt,
         updatedAt: p.updatedAt,
@@ -405,22 +461,27 @@ exports.getAllSubscriptions = async (req, res) => {
 
     // Add legacy subscriptions that don't have a matching payment record
     for (const s of subscriptions) {
-      const txn = s.subscriptionId || s.paymentId;
-      if (!txn || !seenTxnIds.has(String(txn))) {
+      if (!seenSubscriptionIds.has(String(s._id))) {
         formattedList.push({
           _id: s._id,
           user: s.user,
           plan: s.plan,
-          amount: s.amount,
-          currency: s.currency || "INR",
-          paymentGateway: "SabPaisa",
-          status: s.status,
-          rawPaymentStatus: s.status === "active" ? "success" : s.status,
+          amount: null,
+          paidAmount: null,
+          currency: null,
+          paymentGateway: null,
+          status: accessStatus(s),
+          accessStatus: accessStatus(s),
+          rawPaymentStatus: null,
+          paidAt: null,
           subscriptionId: s.subscriptionId || s.paymentId,
-          paymentId: s.paymentId || s.subscriptionId,
+          paymentId: s.paymentId || null,
           clientTxnId: s.subscriptionId,
           merchantTxnId: s.subscriptionId,
           startDate: s.startDate,
+          planStartDate: s.startDate || null,
+          promoCode: s.promoCode || null,
+          voucherCode: s.voucherCode || null,
           endDate: s.endDate,
           createdAt: s.createdAt,
           updatedAt: s.updatedAt,

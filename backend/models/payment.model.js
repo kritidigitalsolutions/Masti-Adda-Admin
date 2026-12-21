@@ -55,6 +55,8 @@ const paymentSchema = new mongoose.Schema(
       default: "pending",
       index: true,
     },
+    promoId: { type: mongoose.Schema.Types.ObjectId, ref: "Promo", default: null },
+
     promoCode: {
       type: String,
       default: null,

@@ -882,32 +882,6 @@ body.light .vp-pill-family {
 }
 
 /* Popular tape on thumbnails */
-.thumb-popular-wrap {
-  position: relative;
-  overflow: hidden;
-  border-radius: 4px;
-  flex-shrink: 0;
-}
-
-.thumb-popular-tape {
-  position: absolute;
-  bottom: 0;
-  left: 0;
-  right: 0;
-  background: linear-gradient(90deg, #ff6a00, #ffb347);
-  color: #fff;
-  font-size: 0.5rem;
-  font-weight: 800;
-  text-align: center;
-  padding: 2px 0;
-  text-transform: uppercase;
-  letter-spacing: 0.6px;
-  z-index: 2;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
 /* Sections */
 .vp-section {
   background: var(--bg3, #1e2025);
@@ -1945,53 +1919,6 @@ body.light .add-form-card {
   gap: 10px !important;
   min-width: 150px;
   max-width: 220px;
-}
-
-.thumb-popular-wrap {
-  position: relative;
-  width: 38px !important;
-  min-width: 38px !important;
-  max-width: 38px !important;
-  height: 52px !important;
-  min-height: 52px !important;
-  max-height: 52px !important;
-  flex-shrink: 0 !important;
-  border-radius: 6px !important;
-  overflow: hidden !important;
-  border: 1px solid var(--border) !important;
-  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
-  background: var(--bg3);
-  display: flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-}
-
-body.light .thumb-popular-wrap {
-  background: #f1f5f9;
-  border-color: #cbd5e1;
-}
-
-.thumb-img {
-  width: 100% !important;
-  height: 100% !important;
-  object-fit: cover !important;
-  display: block !important;
-}
-
-.thumb-popular-tape {
-  position: absolute;
-  top: 2px;
-  left: 2px;
-  background: rgba(0, 0, 0, 0.85);
-  backdrop-filter: blur(4px);
-  color: var(--primary, #FF5E1E);
-  font-size: 0.58rem;
-  font-weight: 700;
-  padding: 1px 4px;
-  border-radius: 3px;
-  letter-spacing: -0.2px;
-  line-height: 1.1;
-  white-space: nowrap;
 }
 
 .media-title {
@@ -3244,4 +3171,18 @@ body.light .content-lib-page .tbl-content tbody tr:hover {
     padding: 14px !important;
     border-radius: 14px !important;
   }
+}
+
+/* Catalog artwork is never cropped or covered by the Popular label. */
+.catalog-poster {
+  display: inline-flex; align-items: center; justify-content: center; flex: none;
+  overflow: hidden; background: var(--bg3); color: var(--text-muted); vertical-align: middle;
+}
+.catalog-poster img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.catalog-poster-thumb, .catalog-poster-edit { width: 42px; height: 58px; border-radius: 6px; border: 1px solid var(--border); }
+.catalog-poster-missing { display: grid; place-items: center; width: 100%; height: 100%; }
+.catalog-title-meta { min-width: 0; }
+.catalog-popular-badge {
+  display: inline-block; width: fit-content; padding: 1px 6px; border-radius: 4px;
+  background: color-mix(in srgb, #fdba36 24%, var(--bg2)); color: var(--text); font-size: .65rem; font-weight: 650;
 }

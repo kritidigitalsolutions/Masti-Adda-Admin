@@ -1,3 +1,4 @@
+import { listAdminAudioCategories } from "../features/services/audioCategories.service";
 import { useState, useRef, useEffect, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { useToast } from "../App";
@@ -102,16 +103,7 @@ export default function AddAudioStory() {
   useEffect(() => {
     const fetchCategories = async () => {
       try {
-        const audioCatRes = await API.get("/admin/audio-categories");
-        if (audioCatRes.data?.success && audioCatRes.data.categories?.length > 0) {
-          setCategories(audioCatRes.data.categories);
-          return;
-        }
-        const res = await API.get("/admin/categories");
-        if (res.data?.success) {
-          const list = (res.data.categories || []).filter((c) => c.isActive !== false);
-          setCategories(list);
-        }
+        setCategories(await listAdminAudioCategories());
       } catch (err) {
         console.error("Error fetching categories:", err);
       }

@@ -1,5 +1,7 @@
 const CompanyInfo = require("../../models/companyInfo.model");
 
+const readCoordinate = (value) => value === "" || value === null ? null : Number(value);
+
 const getCompanyInfo = async (req, res) => {
   try {
     const companyInfo = await CompanyInfo.findOne().lean();
@@ -41,6 +43,11 @@ const saveCompanyInfo = async (req, res) => {
       status,
     } = req.body;
 
+    const lat = readCoordinate(latitude), lng = readCoordinate(longitude);
+    if ((latitude !== undefined && lat !== null && (!Number.isFinite(lat) || Math.abs(lat) > 90)) ||
+        (longitude !== undefined && lng !== null && (!Number.isFinite(lng) || Math.abs(lng) > 180))) {
+      return res.status(400).json({ success: false, message: "Invalid map coordinates." });
+    }
     let companyInfo = await CompanyInfo.findOne();
 
     const streetAddress = address !== undefined ? address : [addressLine1, addressLine2].filter(Boolean).join(", ");
@@ -55,8 +62,8 @@ const saveCompanyInfo = async (req, res) => {
       ...(state !== undefined && { state }),
       ...(country !== undefined && { country }),
       ...(postalCode !== undefined && { postalCode }),
-      ...(latitude !== undefined && { latitude: Number(latitude) || 0 }),
-      ...(longitude !== undefined && { longitude: Number(longitude) || 0 }),
+      ...(latitude !== undefined && { latitude: lat }),
+      ...(longitude !== undefined && { longitude: lng }),
       ...(googleMapUrl !== undefined && { googleMapUrl }),
       ...(copyrightText !== undefined && { copyrightText }),
       ...(poweredBy !== undefined && { poweredBy }),

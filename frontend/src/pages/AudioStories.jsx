@@ -1,3 +1,4 @@
+import { listAdminAudioCategories } from "../features/services/audioCategories.service";
 import { useState, useEffect, useRef, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
@@ -179,11 +180,7 @@ export default function AudioStories() {
 
   const fetchCategories = async () => {
     try {
-      const res = await API.get("/admin/categories");
-      if (res.data?.success) {
-        const list = (res.data.categories || []).filter((c) => c.isActive !== false);
-        setCategories(list);
-      }
+      setCategories(await listAdminAudioCategories());
     } catch (err) {
       console.error("Error fetching categories:", err);
     }

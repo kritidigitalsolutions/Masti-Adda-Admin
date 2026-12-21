@@ -2,6 +2,8 @@ const mongoose = require("mongoose");
 
 const userSchema = new mongoose.Schema(
   {
+    voucherRedemptionVersion: { type: Number, default: 0, select: false },
+
     phone: {
       type: String,
       required: true,

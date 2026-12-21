@@ -1,5 +1,5 @@
 import { useEffect, useState, useMemo } from "react";
-import { motion } from "framer-motion";
+import { createPortal } from "react-dom";
 import { 
   CreditCard, RefreshCw, Search, Loader, Eye, Trash2, Ban, X, 
   Calendar, TrendingUp, Users, Clock, FileSpreadsheet, FileText, 
@@ -15,18 +15,84 @@ import { useToast } from "../App";
 import "./Dashboard.css";
 import "./Subscription.css";
 
+const money = (amount, currency = "INR") => {
+  if (!Number.isFinite(amount) || !currency) return "\u2014";
+  try { return new Intl.NumberFormat("en-IN", { style: "currency", currency }).format(amount); }
+  catch { return "\u2014"; }
+};
+const amountPaid = (record) => money(record.paidAmount, record.currency);
+const labels = { active: "Active", expired: "Expired", cancelled: "Cancelled", pending: "Pending", failed: "Failed", paid_no_access: "Paid / no access record" };
+const rowStatus = (record) => record.status === "active" && record.endDate && new Date(record.endDate) < new Date() ? "expired" : record.status;
+const statusLabel = (record) => labels[rowStatus(record)] || "Unknown";
+const paymentLabel = (record) => ({ success: "Paid", pending: "Pending", failed: "Failed" })[record.rawPaymentStatus] || "No verified payment";
+
+
+const dateFormat = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" });
+const subDate = value => value && Number.isFinite(new Date(value).getTime()) ? dateFormat.format(new Date(value)) : "-";
+const startOfPlan = record => ["pending", "failed", "paid_no_access"].includes(record.status) ? null :
+  record.planStartDate === undefined ? record.startDate : record.planStartDate;
+
+function PlanDates({ record }) {
+  const start = startOfPlan(record);
+  return <div className="sub-row-dates">
+    <span><small>Start</small><strong>{subDate(start)}</strong></span>
+    <span><small>Expiry</small><strong>{start ? subDate(record.endDate) : "-"}</strong></span>
+  </div>;
+}
+
+function PaymentCell({ record }) {
+  return <div className="sub-row-payment">
+    {record.rawPaymentStatus === "success" ? <strong>{amountPaid(record)}</strong>
+      : record.rawPaymentStatus == null ? <small>No payment recorded</small> : <span className="sub-muted">-</span>}
+  </div>;
+}
+
+function PassHistory({ subscriberId, rows }) {
+  if (!subscriberId) return <div className="sub-history-empty">Subscriber record unavailable.</div>;
+  const history = rows.filter(row => row.user?._id != null && String(row.user._id) === String(subscriberId));
+  const groups = [
+    ["Paid purchases", history.filter(row => row.rawPaymentStatus === "success")],
+    ["Voucher and other access", history.filter(row => !row.isPaymentRecord && row.rawPaymentStatus == null)],
+    ["Pending and failed payments", history.filter(row => ["pending", "failed"].includes(row.rawPaymentStatus))],
+  ];
+  if (groups.every(([, entries]) => entries.length === 0)) return <div className="sub-history-empty">No pass history recorded.</div>;
+  return <div className="sub-history">
+    {groups.map(([label, entries]) => entries.length > 0 && <section key={label}>
+      <h4>{label} <span>{entries.length}</span></h4>
+      <ul>{entries.map(row => {
+        const paid = row.rawPaymentStatus === "success";
+        const attempted = ["pending", "failed"].includes(row.rawPaymentStatus);
+        const start = startOfPlan(row);
+        const date = paid ? row.paidAt || row.createdAt : attempted ? row.createdAt : start || row.createdAt;
+        const source = row.voucherCode ? "Voucher: " + row.voucherCode : row.promoCode ? "Promo: " + row.promoCode : null;
+        const state = rowStatus(row);
+        return <li key={row._id}>
+          <div className="sub-history-line">
+            <strong>{row.plan?.name || (typeof row.plan === "string" ? row.plan : "Plan not recorded")}</strong>
+            <span className={"badge badge-" + (paid ? "active" : state === "paid_no_access" ? "expired" : state)}>{paid ? "Paid" : statusLabel(row)}</span>
+          </div>
+          <div className="sub-history-line sub-history-meta">
+            <span>{paid ? "Purchased" : attempted ? "Attempted" : "Recorded"}: {subDate(date)}</span>
+            {paid && <strong>{amountPaid(row)}</strong>}
+          </div>
+          {start && <div className="sub-history-meta">Access: {subDate(start)}{row.endDate ? " to " + subDate(row.endDate) : ""}</div>}
+          {state === "paid_no_access" && <div className="sub-history-meta">No access record linked to this purchase.</div>}
+          {source && <div className="sub-history-source">{source}</div>}
+        </li>;
+      })}</ul>
+    </section>)}
+  </div>;
+}
+
 export default function SubscriptionPage() {
   const { showToast } = useToast() || {};
 
   // Core Data States
   const [subs, setSubs] = useState([]);
-  const [incomeStats, setIncomeStats] = useState({
-    todayIncome: { total: 0, subsCount: 0, usersCount: 0 },
-    yesterdayIncome: { total: 0, subsCount: 0, usersCount: 0 },
-    totalIncome: { total: 0, subsCount: 0, usersCount: 0 },
-    monthlyIncome: { total: 0, subsCount: 0, usersCount: 0 },
-  });
-  const [loading, setLoading] = useState(false);
+  const [incomeStats, setIncomeStats] = useState(null);
+  const [accessStats, setAccessStats] = useState(null);
+  const [listFailed, setListFailed] = useState(false);
+  const [loading, setLoading] = useState(true);
 
   // Filters & Search
   const [searchQuery, setSearchQuery] = useState("");
@@ -43,6 +109,8 @@ export default function SubscriptionPage() {
 
   // Modals
   const [viewSub, setViewSub] = useState(null);
+  const [detailTab, setDetailTab] = useState("overview");
+  const openDetails = (sub) => { setDetailTab("overview"); setViewSub(sub); };
 
   // Custom Confirmation & Alert Dialog
   const [dialog, setDialog] = useState({
@@ -92,17 +160,18 @@ export default function SubscriptionPage() {
 
   const fetchData = async () => {
     setLoading(true);
-    try {
-      const [resSubs, resIncome] = await Promise.all([
-        API.get("/admin/subscription/all"),
-        API.get("/admin/subscription/income-stats")
-      ]);
-      setSubs(resSubs.data.subscriptions || []);
-      setIncomeStats(resIncome.data.data || {});
-    } catch (err) {
-      console.error("Failed to fetch subscriptions data:", err);
-      if (showToast) showToast("Failed to load subscriptions", "error");
-    }
+    const [list, income, access] = await Promise.allSettled([
+      API.get("/admin/subscription/all"),
+      API.get("/admin/subscription/paid-income-stats"),
+      API.get("/admin/subscription/dashboard-stats"),
+    ]);
+    const result = (value) => value.status === "fulfilled" && value.value.data.success === true ? value.value.data : null;
+    const rows = result(list)?.subscriptions;
+    setSubs(Array.isArray(rows) ? rows : []);
+    setListFailed(!Array.isArray(rows));
+    setIncomeStats(result(income)?.data ?? null);
+    setAccessStats(result(access)?.data ?? null);
+    if (!Array.isArray(rows)) showToast?.("Failed to load subscriptions", "error");
     setLoading(false);
   };
 
@@ -121,29 +190,8 @@ export default function SubscriptionPage() {
     return `${serverUrl}/${cleanPath}`;
   };
 
-  // Helper for computing active, expired, cancelled, pending, failed counts
-  const calculatedStats = useMemo(() => {
-    const now = new Date();
-    let active = 0;
-    let expired = 0;
-    let cancelled = 0;
-    let pending = 0;
-    let failed = 0;
-
-    subs.forEach(s => {
-      const isAct = (s.status === "active" || s.status === "success") && s.endDate && new Date(s.endDate) > now;
-      const isCan = s.status === "cancelled";
-      const isPen = s.status === "pending";
-      const isFai = s.status === "failed";
-      if (isAct) active++;
-      else if (isCan) cancelled++;
-      else if (isPen) pending++;
-      else if (isFai) failed++;
-      else expired++;
-    });
-
-    return { active, expired, cancelled, pending, failed, total: subs.length };
-  }, [subs]);
+  const endedCountsAvailable = Number.isSafeInteger(accessStats?.expirySubscriptionCount) &&
+    Number.isSafeInteger(accessStats?.cancelledSubscriptionCount);
 
   // Cancel subscription action
   const handleCancelSubscription = (sub) => {
@@ -211,24 +259,19 @@ export default function SubscriptionPage() {
       if (statusFilter === "cancelled" && !isCancelled) return false;
       if (statusFilter === "expired" && !isExpired) return false;
 
-      // Date Filtering
+      // Successful payments follow the same paid date and IST calendar as Dashboard revenue.
       if (dateFilter !== "all") {
-        const targetDate = sub.createdAt || sub.startDate ? new Date(sub.createdAt || sub.startDate) : null;
-        if (!targetDate || isNaN(targetDate.getTime())) return false;
-
-        if (dateFilter === "today") {
-          const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-          const endOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59, 999);
-          if (targetDate < startOfToday || targetDate > endOfToday) return false;
-        } else if (dateFilter === "yesterday") {
-          const startOfYesterday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1);
-          const endOfYesterday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1, 23, 59, 59, 999);
-          if (targetDate < startOfYesterday || targetDate > endOfYesterday) return false;
-        } else if (dateFilter === "this_month") {
-          const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
-          const endOfMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0, 23, 59, 59, 999);
-          if (targetDate < startOfMonth || targetDate > endOfMonth) return false;
-        }
+        const stamp = sub.rawPaymentStatus === "success" ? sub.paidAt : sub.createdAt || sub.startDate;
+        if (!stamp) return false;
+        const day = 86400000, offset = 330 * 60000;
+        const local = new Date(now.getTime() + offset);
+        const midnight = Date.UTC(local.getUTCFullYear(), local.getUTCMonth(), local.getUTCDate()) - offset;
+        const monthStart = Date.UTC(local.getUTCFullYear(), local.getUTCMonth(), 1) - offset;
+        const timestamp = new Date(stamp).getTime();
+        if (!Number.isFinite(timestamp) || timestamp > now.getTime()) return false;
+        if (dateFilter === "today" && timestamp < midnight) return false;
+        if (dateFilter === "yesterday" && (timestamp < midnight - day || timestamp >= midnight)) return false;
+        if (dateFilter === "this_month" && timestamp < monthStart) return false;
       }
 
       // Search Query
@@ -301,10 +344,11 @@ export default function SubscriptionPage() {
       "Subscriber Name": s.user?.name || "Unnamed",
       "Email": s.user?.email || "N/A",
       "Phone": s.user?.phone || "N/A",
-      "Plan": s.plan?.name || s.plan || "Free",
-      "Amount Paid": `₹${s.amount || 0}`,
-      "Status": s.status === "active" && new Date(s.endDate) > new Date() ? "Active" : s.status === "cancelled" ? "Cancelled" : "Expired",
-      "Start Date": s.startDate ? new Date(s.startDate).toLocaleDateString("en-IN") : "N/A",
+      "Plan": s.plan?.name || "Plan unavailable",
+      "Amount Paid": amountPaid(s),
+      "Payment Status": paymentLabel(s),
+      "Status": statusLabel(s),
+      "Start Date": subDate(startOfPlan(s)),
       "End Date": s.endDate ? new Date(s.endDate).toLocaleDateString("en-IN") : "N/A",
       "Order ID": s.subscriptionId || "N/A",
       "Payment ID": s.paymentId || "N/A",
@@ -339,10 +383,10 @@ export default function SubscriptionPage() {
       idx + 1,
       s.user?.name || "Unnamed",
       s.user?.email || s.user?.phone || "—",
-      s.plan?.name || s.plan || "Free",
-      `Rs. ${s.amount || 0}`,
-      s.status === "active" && new Date(s.endDate) > new Date() ? "Active" : s.status === "cancelled" ? "Cancelled" : "Expired",
-      s.startDate ? new Date(s.startDate).toLocaleDateString("en-IN") : "—",
+      s.plan?.name || "Plan unavailable",
+      amountPaid(s) + " / " + paymentLabel(s),
+      statusLabel(s),
+      subDate(startOfPlan(s)),
       s.endDate ? new Date(s.endDate).toLocaleDateString("en-IN") : "—",
       s.paymentId || s.subscriptionId || "—"
     ]);
@@ -380,7 +424,7 @@ export default function SubscriptionPage() {
         <div className="sub-hero-actions">
           <span className="sub-live-chip">
             <span className="sub-live-dot" />
-            {calculatedStats.active.toLocaleString()} Active Now
+            {loading ? "..." : Number.isSafeInteger(accessStats?.totalSubscribedUsers) ? accessStats.totalSubscribedUsers.toLocaleString("en-IN") + " Active Now" : "Access count unavailable"}
           </span>
           <button
             className="btn btn-ghost sub-refresh-btn"
@@ -403,9 +447,9 @@ export default function SubscriptionPage() {
               <TrendingUp size={15} />
             </div>
           </div>
-          <div className="kpi-value">₹{(incomeStats.totalIncome?.total || 0).toLocaleString("en-IN")}</div>
+          <div className="kpi-value">{loading ? "..." : Number.isFinite(incomeStats?.totalIncome) ? money(incomeStats.totalIncome) : "Unavailable"}</div>
           <div className="kpi-footer" style={{ color: "var(--text-muted)" }}>
-            <span style={{ color: "var(--primary)", fontWeight: 600 }}>{incomeStats.totalIncome?.subsCount || 0}</span> total subscriptions
+            Successful INR payments
           </div>
         </div>
 
@@ -418,10 +462,10 @@ export default function SubscriptionPage() {
             </div>
           </div>
           <div className="kpi-value" style={{ color: "#10B981" }}>
-            ₹{(incomeStats.todayIncome?.total || 0).toLocaleString("en-IN")}
+            {loading ? "..." : Number.isFinite(incomeStats?.todayIncome) ? money(incomeStats.todayIncome) : "Unavailable"}
           </div>
           <div className="kpi-footer" style={{ color: "#10B981" }}>
-            {incomeStats.todayIncome?.subsCount || 0} subs ({incomeStats.todayIncome?.usersCount || 0} users) today
+            Successful INR payments today (IST)
           </div>
         </div>
 
@@ -434,10 +478,10 @@ export default function SubscriptionPage() {
             </div>
           </div>
           <div className="kpi-value" style={{ color: "#3B82F6" }}>
-            {calculatedStats.active.toLocaleString()}
+            {loading ? "..." : Number.isSafeInteger(accessStats?.totalSubscribedUsers) ? accessStats.totalSubscribedUsers.toLocaleString("en-IN") : "Unavailable"}
           </div>
           <div className="kpi-footer" style={{ color: "#3B82F6" }}>
-            Currently active paid access
+            Unique users with active access
           </div>
         </div>
 
@@ -450,97 +494,41 @@ export default function SubscriptionPage() {
             </div>
           </div>
           <div className="kpi-value" style={{ color: "#F43F5E" }}>
-            {(calculatedStats.expired + calculatedStats.cancelled).toLocaleString()}
+            {loading ? "..." : !endedCountsAvailable ? "Unavailable" : (accessStats.expirySubscriptionCount + accessStats.cancelledSubscriptionCount).toLocaleString("en-IN")}
           </div>
           <div className="kpi-footer" style={{ color: "#F43F5E" }}>
-            {calculatedStats.cancelled} cancelled • {calculatedStats.expired} expired
+            {!endedCountsAvailable ? "Access counts unavailable" : accessStats.cancelledSubscriptionCount + " cancelled / " + accessStats.expirySubscriptionCount + " expired"}
           </div>
         </div>
       </div>
 
       {/* Main Content Box & Toolbar */}
       <div className="content-box sub-content-card">
-        {/* Toolbar Row */}
-        <div className="search-row sub-toolbar">
-          {/* Left Toolbar Items: Search, Status Segmented Switch, Date Filter */}
-          <div className="sub-filters-group">
-            {/* Search Input */}
-            <div className="search-field sub-search-field">
-              <Search size={15} style={{ color: "var(--text-muted)", flexShrink: 0 }} />
-              <input 
-                placeholder="Search subscriber, email, phone, plan or ID..." 
-                value={searchQuery}
-                onChange={e => setSearchQuery(e.target.value)} 
-                style={{ fontSize: "0.84rem" }}
-              />
-            </div>
-
-            {/* Status Segmented Toggle Switch */}
-            <div className="segmented-switch sub-status-switch">
-              {[
-                { value: "all", label: "All" },
-                { value: "active", label: "Active" },
-                { value: "pending", label: "Pending" },
-                { value: "failed", label: "Failed" },
-                { value: "expired", label: "Expired" },
-                { value: "cancelled", label: "Cancelled" },
-              ].map((opt) => (
-                <button
-                  key={opt.value}
-                  type="button"
-                  className={`segmented-switch-btn ${statusFilter === opt.value ? "active" : ""}`}
-                  onClick={() => { setStatusFilter(opt.value); setCurrentPage(1); }}
-                >
-                  {statusFilter === opt.value && (
-                    <motion.div
-                      layoutId="activeSubStatusPill"
-                      className="segmented-switch-active-bg"
-                      transition={{ type: "spring", stiffness: 450, damping: 32 }}
-                    />
-                  )}
-                  <span className="segmented-switch-btn-text">{opt.label}</span>
-                </button>
-              ))}
-            </div>
-
-            {/* Timeframe Select */}
-            <select
-              className="sub-filter-select"
-              value={dateFilter}
-              onChange={e => { setDateFilter(e.target.value); setCurrentPage(1); }}
-            >
-              <option value="all">All Dates</option>
-              <option value="today">Today</option>
-              <option value="yesterday">Yesterday</option>
-              <option value="this_month">This Month</option>
-            </select>
-          </div>
-
-          {/* Right Toolbar Items: Selected Count & Exports */}
+        <div className="sub-list-header">
+          <div><h2>Subscriptions</h2><p>{loading ? "Loading records..." : listFailed ? "Records unavailable" : filteredSubs.length.toLocaleString("en-IN") + " records"}</p></div>
           <div className="sub-export-group">
-            {selectedSubIds.size > 0 && (
-              <span style={{ fontSize: "0.8rem", color: "var(--text-muted)", marginRight: 4, fontWeight: 500 }}>
-                <strong style={{ color: "var(--primary)" }}>{selectedSubIds.size}</strong> selected
-              </span>
-            )}
-            <button
-              type="button"
-              onClick={handleExportExcel}
-              className="sub-export-pill excel"
-              title={selectedSubIds.size > 0 ? "Export selected subscriptions to Excel" : "Export current page subscriptions to Excel"}
-            >
-              <FileSpreadsheet size={15} />
-              {selectedSubIds.size > 0 ? "Export Selected" : "Export Excel"}
-            </button>
-            <button
-              type="button"
-              onClick={handleExportPDF}
-              className="sub-export-pill pdf"
-              title={selectedSubIds.size > 0 ? "Export selected subscriptions to PDF" : "Export current page subscriptions to PDF"}
-            >
-              <FileText size={15} />
-              Export PDF
-            </button>
+            {selectedSubIds.size > 0 && <span className="sub-selected">{selectedSubIds.size} selected</span>}
+            <button type="button" onClick={handleExportExcel} className="sub-export-pill excel" title="Export selected or current-page records to Excel"><FileSpreadsheet size={15} /> Excel</button>
+            <button type="button" onClick={handleExportPDF} className="sub-export-pill pdf" title="Export selected or current-page records to PDF"><FileText size={15} /> PDF</button>
+          </div>
+        </div>
+        <div className="sub-list-controls">
+          <div className="sub-list-search">
+            <label className="search-field sub-search-field">
+              <Search size={15} aria-hidden="true" />
+              <input type="search" placeholder="Search subscriptions" aria-label="Search subscriptions"
+                value={searchQuery} onChange={e => setSearchQuery(e.target.value)} />
+            </label>
+            <label className="sub-list-date"><Calendar size={15} aria-hidden="true"/>
+              <select aria-label="Filter by date" value={dateFilter} onChange={e => setDateFilter(e.target.value)}>
+                <option value="all">All dates</option><option value="today">Today</option>
+                <option value="yesterday">Yesterday</option><option value="this_month">This month</option>
+              </select>
+            </label>
+          </div>
+          <div className="sub-filter-chips" role="group" aria-label="Filter by subscription status">
+            {[["all","All"],["active","Active"],["pending","Pending"],["failed","Failed"],["expired","Expired"],["cancelled","Cancelled"]].map(([value,label]) =>
+              <button key={value} type="button" aria-pressed={statusFilter === value} onClick={() => setStatusFilter(value)}>{label}</button>)}
           </div>
         </div>
 
@@ -552,35 +540,25 @@ export default function SubscriptionPage() {
           </div>
         ) : (
           <>
-            <div className="tbl-wrap sub-desktop-table">
-              <table className="tbl">
-                <thead>
-                  <tr>
-                    <th style={{ width: "32px", textAlign: "center" }}>
-                      <input
-                        type="checkbox"
-                        checked={isAllSelected}
-                        onChange={handleToggleSelectAll}
-                        style={{ cursor: "pointer" }}
-                      />
-                    </th>
-                    <th style={{ width: "36px" }}>#</th>
-                    <th>Subscriber</th>
-                    <th>Plan</th>
-                    <th>Amount</th>
-                    <th>Validity Period</th>
-                    <th>Status</th>
-                    <th>Payment Ref</th>
-                    <th className="sub-actions-col">Actions</th>
-                  </tr>
-                </thead>
+            <div className="sub-desktop-table">
+              <table className="tbl subscription-table" aria-label="Subscription records">
+                <colgroup>
+                  <col className="sub-col-select" /><col className="sub-col-index" /><col />
+                  <col className="sub-col-plan" /><col className="sub-col-dates" /><col className="sub-col-payment" />
+                  <col className="sub-col-status" /><col className="sub-col-actions" />
+                </colgroup>
+                <thead><tr>
+                  <th scope="col" className="sub-select-cell"><input type="checkbox" aria-label="Select all on this page" checked={isAllSelected} onChange={handleToggleSelectAll} /></th>
+                  <th scope="col">#</th><th scope="col">Subscriber</th><th scope="col">Plan</th>
+                  <th scope="col">Plan dates</th><th scope="col">Payment</th><th scope="col">Status</th><th scope="col" className="sub-actions-col">Actions</th>
+                </tr></thead>
                 <tbody>
                   {paginatedSubs.length === 0 ? (
                     <tr>
-                      <td colSpan={9} style={{ textAlign: "center" }}>
+                      <td colSpan={8} style={{ textAlign: "center" }}>
                         <div className="empty-state" style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", textAlign: "center", padding: "48px 20px" }}>
                           <CreditCard size={32} style={{ color: "var(--text-muted)", opacity: 0.5, marginBottom: 10 }} />
-                          <p style={{ fontSize: "0.88rem", fontWeight: 600, color: "var(--text)", margin: 0 }}>No subscription records found</p>
+                          <p style={{ fontSize: "0.88rem", fontWeight: 600, color: "var(--text)", margin: 0 }}>{listFailed ? "Subscriptions unavailable" : "No subscription records found"}</p>
                           <p style={{ fontSize: "0.78rem", color: "var(--text-muted)", marginTop: 4, marginBottom: 0 }}>
                             {searchQuery ? "Try refining your search query or filter criteria" : "Active and historical subscriptions will appear here"}
                           </p>
@@ -623,67 +601,25 @@ export default function SubscriptionPage() {
                               <div className="u-avatar">
                                 <img
                                   src={avatarSrc ? getImageUrl(avatarSrc) : fallbackAvatar}
-                                  alt={sub.user?.name || "Subscriber"}
+                                  alt=""
                                   onError={(e) => {
                                     e.target.onerror = null;
                                     e.target.src = fallbackAvatar;
                                   }}
                                 />
                               </div>
-                              <div style={{ display: "flex", flexDirection: "column" }}>
+                              <div className="sub-subscriber-meta">
                                 <span className="u-name">{sub.user?.name || "Unnamed Subscriber"}</span>
-                                <span style={{ color: "var(--text-muted)", fontSize: "0.73rem" }}>
+                                <span className="sub-subscriber-contact">
                                   {sub.user?.email || sub.user?.phone || "No contact info"}
                                 </span>
                               </div>
                             </div>
                           </td>
 
-                          {/* Plan Badge */}
-                          <td>
-                            <span className="sub-plan-badge">
-                              {sub.plan?.name || sub.plan || "Custom"}
-                            </span>
-                          </td>
-
-                          {/* Amount */}
-                          <td>
-                            <span className="sub-amount-cell">
-                              ₹{(sub.amount || 0).toLocaleString("en-IN")}
-                            </span>
-                          </td>
-
-                          {/* Validity Period */}
-                          <td>
-                            <div className="sub-date-info">
-                              {isPending ? (
-                                <span style={{ fontSize: "0.8rem", color: "#f59e0b", fontWeight: 600 }}>
-                                  Awaiting Payment
-                                </span>
-                              ) : isFailed ? (
-                                <span style={{ fontSize: "0.8rem", color: "#ef4444", fontWeight: 600 }}>
-                                  Payment Incomplete
-                                </span>
-                              ) : (
-                                <span className="sub-date-primary">
-                                  {endDate ? endDate.toLocaleDateString("en-IN", { day: 'numeric', month: 'short', year: 'numeric' }) : "—"}
-                                </span>
-                              )}
-                              {isActive ? (
-                                <span className={`sub-days-tag ${daysRemaining <= 5 ? "active-soon" : "active-good"}`}>
-                                  {daysRemaining} {daysRemaining === 1 ? "day" : "days"} left
-                                </span>
-                              ) : isPending || isFailed ? (
-                                <span className="sub-date-meta">
-                                  Initiated: {sub.createdAt ? new Date(sub.createdAt).toLocaleDateString("en-IN", { day: 'numeric', month: 'short', year: 'numeric' }) : "—"}
-                                </span>
-                              ) : (
-                                <span className="sub-date-meta">
-                                  Start: {sub.startDate ? new Date(sub.startDate).toLocaleDateString("en-IN", { day: 'numeric', month: 'short', year: 'numeric' }) : "—"}
-                                </span>
-                              )}
-                            </div>
-                          </td>
+                          <td><span className="sub-row-plan">{sub.plan?.name || (typeof sub.plan === "string" ? sub.plan : "Plan unavailable")}</span></td>
+                          <td><PlanDates record={sub} /></td>
+                          <td><PaymentCell record={sub} /></td>
 
                           {/* Status */}
                           <td>
@@ -706,31 +642,10 @@ export default function SubscriptionPage() {
                                 ? "Active"
                                 : isCancelled
                                 ? "Cancelled"
-                                : "Expired"}
+                                : statusLabel(sub)}
                             </span>
-                          </td>
-
-                          {/* Payment Reference Chip */}
-                          <td>
-                            {sub.paymentId || sub.subscriptionId ? (
-                              <button
-                                type="button"
-                                className="sub-copy-chip"
-                                onClick={() => handleCopy(sub.paymentId || sub.subscriptionId, sub._id)}
-                                title="Click to copy Transaction / Reference ID"
-                              >
-                                <span className="sub-copy-text">
-                                  {sub.paymentId || sub.subscriptionId}
-                                </span>
-                                {copiedKey === sub._id ? (
-                                  <CheckCheck size={12} style={{ color: "var(--green)" }} />
-                                ) : (
-                                  <Copy size={11} />
-                                )}
-                              </button>
-                            ) : (
-                              <span style={{ color: "var(--text-muted)", fontSize: "0.75rem" }}>—</span>
-                            )}
+                            {isActive && <small className="sub-status-note">{daysRemaining} {daysRemaining === 1 ? "day" : "days"} left</small>}
+                            {(isPending || isFailed) && sub.createdAt && <small className="sub-status-note">Attempt: {subDate(sub.createdAt)}</small>}
                           </td>
 
                           {/* Action Buttons */}
@@ -739,7 +654,7 @@ export default function SubscriptionPage() {
                               {/* View Details */}
                               <button
                                 className="icon-btn view"
-                                onClick={() => setViewSub(sub)}
+                                onClick={() => openDetails(sub)}
                                 title="View Subscription Details"
                                 aria-label="View Subscription Details"
                               >
@@ -781,7 +696,7 @@ export default function SubscriptionPage() {
               {paginatedSubs.length === 0 ? (
                 <div className="empty-state" style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", textAlign: "center", padding: "36px 14px" }}>
                   <CreditCard size={32} style={{ color: "var(--text-muted)", opacity: 0.5, marginBottom: 10 }} />
-                  <p style={{ fontSize: "0.88rem", fontWeight: 600, color: "var(--text)", margin: 0 }}>No subscription records found</p>
+                  <p style={{ fontSize: "0.88rem", fontWeight: 600, color: "var(--text)", margin: 0 }}>{listFailed ? "Subscriptions unavailable" : "No subscription records found"}</p>
                   <p style={{ fontSize: "0.78rem", color: "var(--text-muted)", marginTop: 4, marginBottom: 0 }}>
                     {searchQuery ? "Try refining your search query or filter criteria" : "Active and historical subscriptions will appear here"}
                   </p>
@@ -867,43 +782,18 @@ export default function SubscriptionPage() {
                               ? "Active"
                               : isCancelled
                               ? "Cancelled"
-                              : "Expired"}
+                              : statusLabel(sub)}
                           </span>
                         </div>
 
                         <div className="sub-mobile-meta-row">
-                          <span className="sub-plan-badge">
-                            {sub.plan?.name || sub.plan || "Custom"}
-                          </span>
-                          <span className="sub-amount-cell">
-                            ₹{(sub.amount || 0).toLocaleString("en-IN")}
-                          </span>
-                          {isActive && (
-                            <span className={`sub-days-tag ${daysRemaining <= 5 ? "active-soon" : "active-good"}`} style={{ marginTop: 0, marginLeft: "auto" }}>
-                              {daysRemaining} {daysRemaining === 1 ? "day" : "days"} left
-                            </span>
-                          )}
+                          <span className="sub-row-plan">{sub.plan?.name || (typeof sub.plan === "string" ? sub.plan : "Plan unavailable")}</span>
+                          {isActive && <small className="sub-status-note">{daysRemaining} {daysRemaining === 1 ? "day" : "days"} left</small>}
+                          {(isPending || isFailed) && sub.createdAt && <small className="sub-status-note">Attempt: {subDate(sub.createdAt)}</small>}
                         </div>
-
-                        <div className="sub-mobile-validity">
-                          <span>
-                            {isPending
-                              ? "Awaiting Payment"
-                              : isFailed
-                              ? "Payment Incomplete"
-                              : `Valid till: ${endDate ? endDate.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) : "—"}`}
-                          </span>
-                          {(sub.paymentId || sub.subscriptionId) && (
-                            <button
-                              type="button"
-                              className="sub-copy-chip"
-                              onClick={() => handleCopy(sub.paymentId || sub.subscriptionId, sub._id)}
-                              title="Copy Reference ID"
-                            >
-                              <span className="sub-copy-text">{sub.paymentId || sub.subscriptionId}</span>
-                              {copiedKey === sub._id ? <CheckCheck size={12} style={{ color: "var(--green)" }} /> : <Copy size={11} />}
-                            </button>
-                          )}
+                        <div className="sub-mobile-billing">
+                          <PlanDates record={sub} />
+                          <PaymentCell record={sub} />
                         </div>
 
                         <div className="sub-mobile-card-foot">
@@ -911,7 +801,7 @@ export default function SubscriptionPage() {
                           <div className="sub-actions-wrap" style={{ width: "auto", margin: 0 }}>
                             <button
                               className="icon-btn view"
-                              onClick={() => setViewSub(sub)}
+                              onClick={() => openDetails(sub)}
                               title="View Subscription Details"
                             >
                               <Eye size={15} />
@@ -977,9 +867,9 @@ export default function SubscriptionPage() {
       {/* =========================================================================
           VIEW SUBSCRIPTION DETAILS MODAL (Consistent .user-profile-modal layout)
           ========================================================================= */}
-      {viewSub && (
-        <div className="modal-overlay" onClick={() => setViewSub(null)}>
-          <div className="user-profile-modal sub-view-modal" onClick={e => e.stopPropagation()} style={{ maxWidth: 480, padding: 0 }}>
+      {viewSub && createPortal(
+        <div className="modal-overlay sub-detail-overlay" onClick={() => setViewSub(null)}>
+          <div className="user-profile-modal sub-view-modal" role="dialog" aria-modal="true" aria-labelledby="subscription-detail-title" onClick={e => e.stopPropagation()} style={{ maxWidth: 520, padding: 0 }}>
             {/* Modal Header */}
             <div className="up-min-head">
               <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
@@ -997,7 +887,7 @@ export default function SubscriptionPage() {
                   <CreditCard size={16} />
                 </div>
                 <div>
-                  <h3 className="up-min-title">Subscription Overview</h3>
+                  <h3 className="up-min-title" id="subscription-detail-title">Subscription Overview</h3>
                   <p style={{ fontSize: "0.72rem", color: "var(--text-muted)", margin: 0 }}>
                     Ref: {viewSub._id.slice(-8).toUpperCase()}
                   </p>
@@ -1034,13 +924,17 @@ export default function SubscriptionPage() {
               </div>
             </div>
 
-            {/* Details List */}
-            <div className="up-min-list">
+            <nav className="sub-detail-nav" aria-label="Subscription details">
+              <button type="button" aria-pressed={detailTab === "overview"} onClick={() => setDetailTab("overview")}>Overview</button>
+              <button type="button" aria-pressed={detailTab === "history"} onClick={() => setDetailTab("history")}>Pass History</button>
+            </nav>
+            <div className="sub-detail-scroll" key={detailTab}>
+              {detailTab === "history" ? <PassHistory subscriberId={viewSub.user?._id} rows={subs} /> : <div className="up-min-list">
               <div className="up-min-row">
                 <span className="up-min-label">Access Status</span>
                 <span className="up-min-val">
                   <span className={`badge ${viewSub.status === "active" && new Date(viewSub.endDate) > new Date() ? "badge-active" : viewSub.status === "cancelled" ? "badge-cancelled" : "badge-expired"}`}>
-                    {viewSub.status === "active" && new Date(viewSub.endDate) > new Date() ? "Active" : viewSub.status === "cancelled" ? "Cancelled" : "Expired"}
+                    {statusLabel(viewSub)}
                   </span>
                 </span>
               </div>
@@ -1048,14 +942,14 @@ export default function SubscriptionPage() {
               <div className="up-min-row">
                 <span className="up-min-label">Amount Paid</span>
                 <span className="up-min-val" style={{ color: "var(--primary)", fontWeight: 700 }}>
-                  ₹{(viewSub.amount || 0).toLocaleString("en-IN")}
+                  {amountPaid(viewSub)} <small>· {paymentLabel(viewSub)}</small>
                 </span>
               </div>
 
               <div className="up-min-row">
                 <span className="up-min-label">Start Date</span>
                 <span className="up-min-val">
-                  {viewSub.startDate ? new Date(viewSub.startDate).toLocaleDateString("en-IN", { day: 'numeric', month: 'short', year: 'numeric' }) : "—"}
+                  {subDate(startOfPlan(viewSub))}
                 </span>
               </div>
 
@@ -1106,6 +1000,7 @@ export default function SubscriptionPage() {
                   </span>
                 </div>
               )}
+              </div>}
             </div>
 
             {/* Modal Footer Actions */}
@@ -1131,13 +1026,13 @@ export default function SubscriptionPage() {
               </button>
             </div>
           </div>
-        </div>
+        </div>, document.body
       )}
 
       {/* =========================================================================
           CUSTOM SLEEK CONFIRMATION / ALERT DIALOG POPUP
           ========================================================================= */}
-      {dialog.isOpen && (
+      {dialog.isOpen && createPortal(
         <div className="modal-overlay confirm-overlay" onClick={() => setDialog(prev => ({ ...prev, isOpen: false }))}>
           <div className="confirm-modal-box" onClick={e => e.stopPropagation()}>
             <div className={`confirm-icon-badge ${dialog.type}`}>
@@ -1166,7 +1061,7 @@ export default function SubscriptionPage() {
               </button>
             </div>
           </div>
-        </div>
+        </div>, document.body
       )}
     </div>
   );

@@ -10,10 +10,30 @@ const {
 } = require("../config/sabpaisa");
 
 const Plan = require("../models/plan.model");
-const Promo = require("../models/promocode.model");
+const { OfferError, getPromoQuote, reservePromo, releasePromo, finishPromoOrder, offerResponse } = require("../services/discountCodes.service");
 const Subscription = require("../models/subscription.model");
 const Payment = require("../models/payment.model");
 const User = require("../models/user.model");
+
+async function settleTrackedPromo(clientTxnId, planId, userId, amount) {
+  if (!clientTxnId) return null;
+  const payment = await Payment.findOne({ clientTxnId, promoId: { $ne: null } });
+  if (!payment) return null;
+  if (String(payment.plan) !== String(planId) || String(payment.user) !== String(userId)) {
+    throw new OfferError(409, "Payment details did not match the recorded promo order.", "ORDER_DETAILS_MISMATCH");
+  }
+  await finishPromoOrder(payment, amount);
+  return payment;
+}
+
+async function syncTrackedPromoPayment(payment, subscription, paymentIdentifier) {
+  if (!payment) return;
+  await Payment.updateOne({ _id: payment._id }, { $set: {
+    status: "success", paidAt: payment.paidAt || new Date(),
+    subscription: subscription._id, paymentId: paymentIdentifier,
+  } });
+}
+
 
 const {
   expireSubscriptionIfNeeded,
@@ -23,6 +43,8 @@ const {
 // INITIATE PAYMENT / CREATE ORDER
 // =====================================================
 exports.initiatePayment = async (req, res) => {
+  let hold;
+  let checkoutReturned = false;
   try {
     const { planId, promoCode, userName, userEmail, userContact, returnUrl: customReturnUrl } = req.body;
 
@@ -48,63 +70,10 @@ exports.initiatePayment = async (req, res) => {
       });
     }
 
-    let finalAmount = plan.price;
-    let discount = 0;
-    let appliedPromo = null;
-
-    // ========================================
-    // APPLY PROMO (VALIDATION ONLY)
-    // ========================================
-    const cleanPromo =
-      promoCode && typeof promoCode === "string" ? promoCode.trim().toUpperCase() : null;
-
-    if (cleanPromo) {
-      const promo = await Promo.findOne({
-        code: cleanPromo,
-        isActive: true,
-      });
-
-      if (!promo) {
-        return res.status(400).json({
-          success: false,
-          message: "Invalid promo code",
-        });
-      }
-
-      if (promo.expiryDate && promo.expiryDate < new Date()) {
-        return res.status(400).json({
-          success: false,
-          message: "Promo expired",
-        });
-      }
-
-      if (promo.usedCount >= promo.maxUses) {
-        return res.status(400).json({
-          success: false,
-          message: "Promo limit reached",
-        });
-      }
-
-      if (
-        promo.applicablePlans &&
-        promo.applicablePlans.length &&
-        !promo.applicablePlans.some((id) => id.toString() === planId)
-      ) {
-        return res.status(400).json({
-          success: false,
-          message: "Promo not valid for this plan",
-        });
-      }
-
-      if (promo.discountType === "percentage") {
-        discount = (plan.price * promo.discountValue) / 100;
-      } else {
-        discount = promo.discountValue;
-      }
-
-      finalAmount = Math.max(plan.price - discount, 0);
-      appliedPromo = promo.code;
-    }
+    const quote = promoCode == null || promoCode === "" ? null : await getPromoQuote(promoCode, plan);
+    const finalAmount = quote?.finalAmount ?? plan.price;
+    const discount = quote?.discount ?? 0;
+    const appliedPromo = quote?.promo.code ?? null;
 
     // ========================================
     // FETCH USER DETAILS
@@ -139,6 +108,11 @@ exports.initiatePayment = async (req, res) => {
     // ========================================
     // PG 3.0 REST API PAYMENT CREATION
     // ========================================
+    if (quote) {
+      await reservePromo(quote.promo, plan, clientTxnId);
+      hold = { id: quote.promo._id, orderId: clientTxnId };
+    }
+
     if (SABPAISA_CONFIG.apiKey && SABPAISA_CONFIG.secretKey) {
       try {
         const pg3Data = await createPG3Payment({
@@ -208,6 +182,7 @@ exports.initiatePayment = async (req, res) => {
           paymentGateway: "SabPaisa",
           status: "pending",
           promoCode: appliedPromo || null,
+          promoId: quote?.promo._id || null,
           customerDetails: {
             name: payerName.trim(),
             email: payerEmail.trim(),
@@ -226,7 +201,8 @@ exports.initiatePayment = async (req, res) => {
           status: paymentRecord.status,
         });
 
-        // 5. Return final URL in both paymentUrl and checkoutUrl (without exposing clientSecret as separate field)
+        // Hand off only after the order and its promo reservation are stored.
+        checkoutReturned = true;
         return res.status(200).json({
           success: true,
           paymentUrl: finalCheckoutUrl,
@@ -294,6 +270,7 @@ exports.initiatePayment = async (req, res) => {
       paymentGateway: "SabPaisa",
       status: "pending",
       promoCode: appliedPromo || null,
+          promoId: quote?.promo._id || null,
       customerDetails: {
         name: payerName.trim(),
         email: payerEmail.trim(),
@@ -301,6 +278,7 @@ exports.initiatePayment = async (req, res) => {
       },
     });
 
+    checkoutReturned = true;
     res.status(200).json({
       success: true,
       paymentUrl: SABPAISA_CONFIG.paymentUrl,
@@ -318,10 +296,15 @@ exports.initiatePayment = async (req, res) => {
       appliedPromo: appliedPromo,
     });
   } catch (err) {
+    if (err instanceof OfferError) return offerResponse(res, err, "Unable to apply promo to checkout.");
     console.error("Initiate Payment Error:", err);
     res.status(500).json({
       success: false,
       message: err.message || "Failed to initiate SabPaisa payment",
+    });
+  } finally {
+    if (hold && !checkoutReturned) await releasePromo(hold.id, hold.orderId).catch((error) => {
+      console.error("Failed to release an unused promo reservation", error.name);
     });
   }
 };
@@ -387,7 +370,10 @@ exports.handleSabPaisaWebhook = async (req, res) => {
       ],
     });
 
+    const eventSucceeded = status === "SUCCESS" || statusCode === "0000";
+    const trackedOrder = eventSucceeded ? await settleTrackedPromo(clientTxnId, planId, userId, amount) : null;
     if (existingSub) {
+      if (trackedOrder && eventSucceeded) await syncTrackedPromoPayment(trackedOrder, existingSub, paymentIdentifier);
       console.log(`Idempotent webhook hit for clientTxnId=${clientTxnId}. Subscription already active.`);
       return res.status(200).json({
         success: true,
@@ -398,6 +384,13 @@ exports.handleSabPaisaWebhook = async (req, res) => {
 
     // If transaction failed or pending
     if (status !== "SUCCESS" && statusCode !== "0000") {
+      if (typeof payload.status === "string" && ["FAILED", "FAILURE", "ABORTED", "CANCELLED"].includes(status) &&
+          ["0300", "0100"].includes(String(payload.statusCode))) {
+        const failedOrder = await Payment.findOneAndUpdate({
+          clientTxnId, promoId: { $ne: null }, status: { $in: ["pending", "failed"] },
+        }, { $set: { status: "failed" } }, { new: true });
+        if (failedOrder) await releasePromo(failedOrder.promoId, failedOrder.clientTxnId);
+      }
       console.log(`Webhook acknowledged non-success event: Status=${status}, Code=${statusCode}`);
       return res.status(200).json({
         success: true,
@@ -424,31 +417,7 @@ exports.handleSabPaisaWebhook = async (req, res) => {
       });
     }
 
-    let finalAmount = plan.price;
-    let promoObj = null;
-
-    if (promoCode) {
-      const promo = await Promo.findOne({
-        code: promoCode.toUpperCase(),
-        isActive: true,
-      });
-
-      if (promo) {
-        promoObj = promo;
-        let discount = 0;
-        if (promo.discountType === "percentage") {
-          discount = (plan.price * promo.discountValue) / 100;
-        } else {
-          discount = promo.discountValue;
-        }
-        finalAmount = Math.max(plan.price - discount, 0);
-
-        // Increment promo usage once
-        promo.usedCount = (promo.usedCount || 0) + 1;
-        await promo.save();
-      }
-    }
-
+    const finalAmount = trackedOrder?.amount ?? plan.price;
     const receivedAmount = parseFloat(amount);
 
     // Check existing active subscription and expire if needed
@@ -471,7 +440,7 @@ exports.handleSabPaisaWebhook = async (req, res) => {
       paymentId: paymentIdentifier,
       subscriptionId: clientTxnId,
       amount: !isNaN(receivedAmount) ? receivedAmount : finalAmount,
-      promoCode: promoObj ? promoObj.code : null,
+      promoCode: trackedOrder?.promoCode || promoCode || null,
       startDate,
       endDate,
     });
@@ -506,6 +475,7 @@ exports.handleSabPaisaWebhook = async (req, res) => {
       subscriptionId: subscription._id,
     });
   } catch (err) {
+    if (err instanceof OfferError) return offerResponse(res, err, "Unable to confirm promo payment.");
     console.error("SabPaisa Webhook Error:", err);
     res.status(500).json({
       success: false,
@@ -622,7 +592,9 @@ exports.handleSabPaisaCallback = async (req, res) => {
       ],
     });
 
+    const trackedOrder = await settleTrackedPromo(clientTxnId, planId, userId, paidAmount || amount);
     if (existingSub) {
+      await syncTrackedPromoPayment(trackedOrder, existingSub, paymentIdentifier);
       console.log(`Idempotent callback hit for clientTxnId=${clientTxnId}. Subscription already active.`);
       const isHtmlRequest =
         req.headers.accept && req.headers.accept.includes("text/html");
@@ -672,31 +644,7 @@ exports.handleSabPaisaCallback = async (req, res) => {
     // ========================================
     // VERIFY AMOUNT & APPLY PROMO IDEMPOTENTLY
     // ========================================
-    let finalAmount = plan.price;
-    let promoObj = null;
-
-    if (promoCode) {
-      const promo = await Promo.findOne({
-        code: promoCode.toUpperCase(),
-        isActive: true,
-      });
-
-      if (promo) {
-        promoObj = promo;
-        let discount = 0;
-        if (promo.discountType === "percentage") {
-          discount = (plan.price * promo.discountValue) / 100;
-        } else {
-          discount = promo.discountValue;
-        }
-        finalAmount = Math.max(plan.price - discount, 0);
-
-        // Increment promo usage once
-        promo.usedCount = (promo.usedCount || 0) + 1;
-        await promo.save();
-      }
-    }
-
+    const finalAmount = trackedOrder?.amount ?? plan.price;
     const receivedAmount = parseFloat(paidAmount || amount);
     if (!isNaN(receivedAmount) && Math.abs(receivedAmount - finalAmount) > 0.01) {
       console.warn(`Amount mismatch: expected ${finalAmount}, received ${receivedAmount}`);
@@ -725,12 +673,14 @@ exports.handleSabPaisaCallback = async (req, res) => {
       paymentId: paymentIdentifier,
       subscriptionId: clientTxnId,
       amount: !isNaN(receivedAmount) ? receivedAmount : finalAmount,
-      promoCode: promoObj ? promoObj.code : null,
+      promoCode: trackedOrder?.promoCode || promoCode || null,
       startDate,
       endDate,
     });
 
     console.log(`✅ Subscription created successfully: SubID=${subscription._id} for User=${userId}`);
+
+    await syncTrackedPromoPayment(trackedOrder, subscription, paymentIdentifier);
 
     const isHtmlRequest =
       req.headers.accept && req.headers.accept.includes("text/html");
@@ -759,6 +709,7 @@ exports.handleSabPaisaCallback = async (req, res) => {
       subscription,
     });
   } catch (err) {
+    if (err instanceof OfferError) return offerResponse(res, err, "Unable to confirm promo payment.");
     console.error("Handle SabPaisa Callback Error:", err);
     res.status(500).json({
       success: false,
@@ -815,8 +766,8 @@ exports.checkPaymentStatus = async (req, res) => {
       $or: [
         { subscriptionId: clientTxnId },
         { paymentId: clientTxnId },
-        { paymentId: payment?.paymentId },
-        { _id: payment?.subscription },
+        ...(payment?.paymentId ? [{ paymentId: payment.paymentId }] : []),
+        ...(payment?.subscription ? [{ _id: payment.subscription }] : []),
       ],
     }).populate("plan");
 
@@ -913,6 +864,7 @@ exports.checkPaymentStatus = async (req, res) => {
       // CASE 1: GATEWAY CONFIRMED SUCCESS
       // ========================================
       if (isGatewaySuccess) {
+        await finishPromoOrder(payment, paidAmount);
         if (!subscription && planId && targetUserId) {
           const plan = await Plan.findById(planId);
           if (plan) {
@@ -945,7 +897,7 @@ exports.checkPaymentStatus = async (req, res) => {
         // Update Payment record in MongoDB
         if (payment) {
           payment.status = "success";
-          payment.paidAt = new Date();
+          payment.paidAt ||= new Date();
           payment.paymentId = paymentIdentifier;
           if (subscription) {
             payment.subscription = subscription._id;
@@ -989,6 +941,9 @@ exports.checkPaymentStatus = async (req, res) => {
           payment.status = "failed";
           payment.enquiryResponse = enquiryResult;
           await payment.save();
+          if (typeof rawStatus === "string" && ["FAILED", "FAILURE", "ABORTED", "CANCELLED"].includes(rawStatus.toUpperCase())) {
+            await releasePromo(payment.promoId, payment.clientTxnId);
+          }
           console.log(`💾 Payment status updated to FAILED: Txn=${clientTxnId}`);
         }
 
@@ -1029,6 +984,7 @@ exports.checkPaymentStatus = async (req, res) => {
       subscription,
     });
   } catch (err) {
+    if (err instanceof OfferError) return offerResponse(res, err, "Unable to confirm promo payment.");
     console.error("Check Payment Status Error:", err);
     res.status(500).json({
       success: false,

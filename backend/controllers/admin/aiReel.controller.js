@@ -1,4 +1,5 @@
 const AIReel = require("../../models/aiReel.model");
+const { nonDemoReelFilter } = require("../../services/adminCatalogData.service");
 const { getMediaUrl, deleteMedia } = require("../../utils/mediaUrl");
 
 // ========================================
@@ -81,8 +82,8 @@ const createAIReel = async (req, res) => {
 // ========================================
 const getAllAIReels = async (req, res) => {
   try {
-    const aiReels = await AIReel.find()
-      .sort({ priority: 1 })
+    const aiReels = await AIReel.find(nonDemoReelFilter())
+      .sort({ priority: 1, _id: 1 })
       .lean();
 
     return res.status(200).json({

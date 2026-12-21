@@ -1,5 +1,6 @@
 const mongoose = require("mongoose");
 const User = require("../../models/user.model");
+const { getRegistrationTotals } = require("../../services/dashboardMetrics.service");
 const Subscription = require("../../models/subscription.model");
 const Plan = require("../../models/plan.model");
 const Watchlist = require("../../models/watchlist.model");
@@ -32,6 +33,7 @@ exports.getAllUsers = async (
         const skip = (page - 1) * limit;
         const search = req.query.search || "";
         const subFilter = req.query.subFilter || "";
+        const activeAccess = { status: "active", endDate: { $gte: new Date() } };
 
         // Build database query filter
         let dbQuery = {};
@@ -47,7 +49,7 @@ exports.getAllUsers = async (
         }
 
         if (subFilter) {
-            const activeSubscriptions = await Subscription.find({ status: "active" }).select("user").lean();
+            const activeSubscriptions = await Subscription.find(activeAccess).select("user").lean();
             const subscribedUserIds = activeSubscriptions.filter(s => s.user).map(s => s.user.toString());
             if (subFilter === "subscribed") {
                 dbQuery._id = { $in: subscribedUserIds };
@@ -70,16 +72,32 @@ exports.getAllUsers = async (
         ]);
 
         const userIds = users.map(user => user._id);
-        const subscriptions = await Subscription.find({
-            user: { $in: userIds },
-            status: "active"
-        }).populate("plan").lean();
+        const [subscriptions, recentClaims] = userIds.length ? await Promise.all([
+            Subscription.find({ user: { $in: userIds }, ...activeAccess })
+                .sort({ endDate: -1, _id: -1 }).populate("plan", "name").lean(),
+            Subscription.aggregate([
+                { $match: { user: { $in: userIds }, $or: [{ voucherCode: { $gt: "" } }, { promoCode: { $gt: "" } }] } },
+                { $sort: { startDate: -1, _id: -1 } },
+                { $group: { _id: "$user", voucherCode: { $first: "$voucherCode" }, promoCode: { $first: "$promoCode" } } }
+            ]),
+        ]) : [[], []];
 
+        const activeByUser = new Map();
+        for (const sub of subscriptions) {
+            const id = String(sub.user);
+            if (!activeByUser.has(id)) activeByUser.set(id, sub);
+        }
+        const claimsByUser = new Map(recentClaims.map(row => [String(row._id), {
+            type: row.voucherCode ? "voucher" : "promo",
+            code: row.voucherCode || row.promoCode,
+        }]));
         const usersWithPlans = users.map(user => {
-            const activeSub = subscriptions.find(sub => sub.user.toString() === user._id.toString());
+            const activeSub = activeByUser.get(String(user._id));
             return {
                 ...(user.toObject ? user.toObject() : user),
-                plan: activeSub && activeSub.plan ? activeSub.plan.name : "Free"
+                plan: activeSub?.plan?.name ?? null,
+                hasActiveSubscription: Boolean(activeSub),
+                latestCodeClaim: claimsByUser.get(String(user._id)) || null
             };
         });
 
@@ -249,31 +267,8 @@ exports.deleteUser = async (
 
 exports.getRegistrationStats = async (req, res) => {
     try {
-        const today = new Date();
-        today.setHours(0, 0, 0, 0);
-
-        const yesterday = new Date();
-        yesterday.setDate(yesterday.getDate() - 1);
-        yesterday.setHours(0, 0, 0, 0);
-
-        const tomorrow = new Date();
-        tomorrow.setDate(tomorrow.getDate() + 1);
-        tomorrow.setHours(0, 0, 0, 0);
-
-        const [todayCount, yesterdayCount, totalCount] = await Promise.all([
-            User.countDocuments({ createdAt: { $gte: today, $lt: tomorrow } }),
-            User.countDocuments({ createdAt: { $gte: yesterday, $lt: today } }),
-            User.countDocuments({}),
-        ]);
-
-        res.status(200).json({
-            success: true,
-            data: {
-                todayRegistration: todayCount,
-                yesterdayRegistration: yesterdayCount,
-                totalRegistration: totalCount,
-            },
-        });
+        const data = await getRegistrationTotals(User);
+        res.status(200).json({ success: true, data });
     } catch (error) {
         console.error("Get Registration Stats Error:", error);
         res.status(500).json({
@@ -468,7 +463,7 @@ exports.updateUser = async (req, res) => {
                         user: user._id,
                         plan: planDoc._id,
                         status: "active",
-                        amount: planDoc.price || 0,
+                        amount: 0,
                         currency: "INR",
                         startDate,
                         endDate,
@@ -480,10 +475,11 @@ exports.updateUser = async (req, res) => {
         await user.save();
 
         // Fetch plan info to return complete object
-        const activeSub = await Subscription.findOne({ user: user._id, status: "active" }).populate("plan");
+        const activeSub = await Subscription.findOne({ user: user._id, status: "active", endDate: { $gte: new Date() } }).sort({ endDate: -1, _id: -1 }).populate("plan");
         const userObj = {
             ...user.toObject(),
-            plan: activeSub && activeSub.plan ? activeSub.plan.name : "Free"
+            plan: activeSub?.plan?.name ?? null,
+            hasActiveSubscription: Boolean(activeSub)
         };
 
         res.status(200).json({

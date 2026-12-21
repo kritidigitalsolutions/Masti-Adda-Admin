@@ -37,20 +37,21 @@ const voucherSchema =
       },
 
       // ========================================
-      // VALIDITY DAYS
+      // ACCESS DURATION AT REDEMPTION (also kept for legacy records)
       // ========================================
 
       validityDays: {
         type: Number,
-
-        required: true,
-
         min: 1,
       },
 
       // ========================================
       // USED STATUS
       // ========================================
+
+      isActive: { type: Boolean, default: true },
+      redeemedAt: { type: Date, default: null },
+      subscription: { type: mongoose.Schema.Types.ObjectId, ref: "Subscription", default: null },
 
       isUsed: {
         type: Boolean,

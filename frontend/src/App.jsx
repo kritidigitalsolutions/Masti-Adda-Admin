@@ -16,7 +16,7 @@ const AddContent = lazy(() => import("./pages/AddContent"));
 const Content = lazy(() => import("./pages/Content"));
 // const RatingsPage = lazy(() => import("./pages/Ratings"));
 const PlansPage = lazy(() => import("./pages/Plans"));
-// const PromoVoucher = lazy(() => import("./pages/PromoVoucher"));
+const PromoVoucher = lazy(() => import("./pages/PromoVoucher"));
 const SubscriptionPage = lazy(() => import("./pages/Subscriptions"));
 const NotificationsPage = lazy(() => import("./pages/Notifications"));
 // const SupportDetails = lazy(() => import("./pages/SupportDetails"));
@@ -112,7 +112,8 @@ function App() {
             <Route path="content" element={<Content />} />
             {/* <Route path="ratings" element={<RatingsPage />} /> */}
             <Route path="plans" element={<PlansPage />} />
-            {/* <Route path="promo" element={<PromoVoucher />} /> */}
+            <Route path="promo" element={<PromoVoucher key="promo" kind="promo" />} />
+            <Route path="vouchers" element={<PromoVoucher key="voucher" kind="voucher" />} />
             <Route path="pricing" element={<SubscriptionPage />} />
             <Route path="subscriptions" element={<SubscriptionPage />} />
             <Route path="notifications" element={<NotificationsPage />} />

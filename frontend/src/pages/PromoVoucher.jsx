@@ -1,484 +1,306 @@
-import { useState, useEffect } from "react";
-import { motion } from "framer-motion";
-import { 
-  Eye, 
-  Edit2, 
-  Trash2, 
-  Plus, 
-  Tag, 
-  Ticket, 
-  X, 
-  Search,
-  Activity,
-  Layers,
-  Calendar,
-  User
-} from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Plus, RefreshCw, Search, Tag, Ticket, X, Edit2, Power, CircleCheck, ListFilter, ChevronDown, ChevronLeft, ChevronRight, SearchX, CircleAlert } from "lucide-react";
 import API from "../api/axios";
+import "./Dashboard.css";
 import "./PromoVoucher.css";
-import "../pages/Content.css"; // Reuse Content.css styles
 
-export default function PromoVoucher() {
-  const [tab, setTab] = useState("promo");
-  const [plans, setPlans] = useState([]);
-  const [promos, setPromos] = useState([]);
-  const [vouchers, setVouchers] = useState([]);
-  const [loading, setLoading] = useState(false);
+const dateTime = new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeZone: "Asia/Kolkata" });
+const isoDate = new Intl.DateTimeFormat("sv-SE", { year: "numeric", month: "2-digit", day: "2-digit", timeZone: "Asia/Kolkata" });
+const formatExpiry = (value) => value && Number.isFinite(new Date(value).getTime()) ? dateTime.format(new Date(value)) : "No expiry";
+const options = ["All", "Active", "Inactive", "Expired", "Limit reached", "Redeemed"];
+const getId = (item) => item?._id || item || "";
+const blank = { code: "", discountType: "percentage", discountValue: "", maxUses: "100",
+  applicablePlans: [], plan: "", expiryDate: "", description: "", isActive: true };
+const detail = (value) => value == null ? "" : String(value);
+const messageFor = (err, fallback) => err.response?.data?.message || fallback;
+const statusClass = { Active: "good", Redeemed: "good", "Limit reached": "warn", Expired: "warn", Inactive: "quiet" };
+const formatMoney = (value) => new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 2 }).format(value);
 
-  // Modals
-  const [showPromoModal, setShowPromoModal] = useState(false);
-  const [showVoucherModal, setShowVoucherModal] = useState(false);
-  const [showViewModal, setShowViewModal] = useState(false);
-  
-  const [editId, setEditId] = useState(null);
-  const [viewData, setViewData] = useState(null);
+const formatCount = (value) => value.toLocaleString("en-IN");
+const count = (value, fallback = 0) => Number.isSafeInteger(value) && value >= 0 ? value : fallback;
+function claimCounts(item, promo) {
+  const active = item.status === "Active";
+  if (!promo) {
+    const claimed = item.isUsed === true || item.status === "Redeemed" ? 1 : 0;
+    const planAvailable = item.plan != null && item.plan?.isActive !== false;
+    return { claimed, left: active && !claimed && planAvailable ? 1 : 0 };
+  }
+  const claimed = count(item.usedCount);
+  const pending = count(item.reservedCount);
+  const limit = count(item.maxUses, 100);
+  return { claimed, pending, limit, left: active ? Math.max(0, limit - claimed - pending) : 0 };
+}
 
-  const [promoForm, setPromoForm] = useState({
-    code: "",
-    discountType: "percentage",
-    discountValue: "",
-    maxUses: "",
-    applicablePlans: ""
-  });
+function OfferDialog({ label, alert = false, onDismiss, busy, children }) {
+  const dialog = useRef(null);
+  useEffect(() => {
+    const el = dialog.current;
+    const trigger = document.activeElement;
+    el.showModal();
+    el.querySelector("[data-offer-initial-focus]:not(:disabled)")?.focus({ preventScroll: true });
+    return () => {
+      el.close();
+      if (trigger instanceof HTMLElement && trigger.isConnected && !trigger.matches(":disabled")) trigger.focus({ preventScroll: true });
+      else document.querySelector(".offer-new")?.focus({ preventScroll: true });
+    };
+  }, []);
+  return <dialog ref={dialog} className={"offer-dialog" + (alert ? " offer-dialog-compact" : "")}
+    role={alert ? "alertdialog" : undefined} aria-labelledby={label}
+    onCancel={e => { e.preventDefault(); if (!busy) onDismiss(); }}>
+    {children}
+  </dialog>;
+}
 
-  const [voucherForm, setVoucherForm] = useState({
-    code: "",
-    plan: "",
-    validityDays: ""
-  });
+export default function PromoVoucher({ kind = "promo" }) {
+  const isPromo = kind === "promo";
+  const title = isPromo ? "Promo Codes" : "Vouchers";
+  const singular = isPromo ? "Promo code" : "Voucher";
+  const Icon = isPromo ? Tag : Ticket;
+  const [items, setItems] = useState(null);
+  const [plans, setPlans] = useState(null);
+  const [loadError, setLoadError] = useState("");
+  const [planError, setPlanError] = useState("");
+  const [formError, setFormError] = useState("");
+  const [notice, setNotice] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [filter, setFilter] = useState("All");
+  const [search, setSearch] = useState("");
+  const [form, setForm] = useState(null);
+  const [confirm, setConfirm] = useState(null);
+  const [page, setPage] = useState(1);
+  const [refresh, setRefresh] = useState(0);
 
-  const fetchPlans = async () => {
-    try {
-      const res = await API.get("/admin/plan");
-      setPlans(res.data.plans || []);
-    } catch (err) { console.error(err); }
-  };
-
-  const fetchPromos = async () => {
-    try {
-      const res = await API.get("/admin/promo");
-      setPromos(res.data.promos || []);
-    } catch (err) { console.error(err); }
-  };
-
-  const fetchVouchers = async () => {
-    try {
-      const res = await API.get("/admin/voucher");
-      setVouchers(res.data.vouchers || []);
-    } catch (err) { console.error(err); }
-  };
+  const PAGE_SIZE = 12;
 
   useEffect(() => {
-    fetchPlans();
-    fetchPromos();
-    fetchVouchers();
-  }, []);
+    const ctl = new AbortController();
+    Promise.allSettled([
+      API.get("/admin/" + kind, { signal: ctl.signal }),
+      API.get("/admin/plan", { signal: ctl.signal }),
+    ]).then(([codes, plansResult]) => {
+      if (ctl.signal.aborted) return;
+      const list = codes.status === "fulfilled" && codes.value.data.success ? codes.value.data[kind + "s"] : null;
+      const planList = plansResult.status === "fulfilled" && plansResult.value.data.success ? plansResult.value.data.plans : null;
+      setItems(Array.isArray(list) ? list : null);
+      setPlans(Array.isArray(planList) ? planList.filter(p => p.isActive !== false) : null);
+      setLoadError(Array.isArray(list) ? "" : "Codes could not be loaded. Try refreshing.");
+      setPlanError(Array.isArray(planList) ? "" : "Plans could not be loaded. Refresh before creating or editing codes.");
+      setLoading(false);
+    });
+    return () => ctl.abort();
+  }, [kind, refresh]);
 
-  const handleCreatePromo = async () => {
-    if (!promoForm.code) return alert("Code is required");
-    setLoading(true);
+
+
+  const selectedPlan = plans?.find(plan => plan._id === form?.plan);
+  const closeForm = () => { setForm(null); setFormError(""); };
+  const closeConfirm = () => { setConfirm(null); setFormError(""); };
+  const reload = () => { setLoading(true); setRefresh(n => n + 1); };
+  const matches = useMemo(() => (items || []).filter(item => {
+    const q = search.trim().toLowerCase();
+    return (filter === "All" || item.status === filter) &&
+      (!q || item.code?.toLowerCase().includes(q) || item.description?.toLowerCase().includes(q));
+  }), [items, filter, search]);
+  const totals = useMemo(() => (items || []).reduce((total, item) => {
+    const { claimed, left } = claimCounts(item, isPromo);
+    return { claimed: total.claimed + claimed, left: total.left + left };
+  }, { claimed: 0, left: 0 }), [items, isPromo]);
+  const pages = Math.max(1, Math.ceil(matches.length / PAGE_SIZE));
+  const currentPage = Math.min(page, pages);
+  const rows = matches.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
+
+  const start = (item = null) => {
+    setFormError(""); setNotice("");
+    if (!item) { setForm({ ...blank }); return; }
+    setForm({
+      ...blank, _id: item._id, code: detail(item.code), discountType: item.discountType || "percentage",
+      discountValue: detail(item.discountValue), maxUses: detail(item.maxUses),
+      applicablePlans: (item.applicablePlans || []).map(getId), plan: getId(item.plan),
+      expiryDate: item.expiryDate && Number.isFinite(new Date(item.expiryDate).getTime()) ? isoDate.format(new Date(item.expiryDate)) : "",
+      description: detail(item.description), isActive: item.isActive !== false,
+      codeLocked: isPromo && Boolean(item.usedCount || item.reservedCount),
+    });
+  };
+  const putField = (key, value) => setForm(prev => ({ ...prev, [key]: value }));
+  const save = async (e) => {
+    e.preventDefault();
+    if (saving || !form || plans === null) return;
+    const payload = { code: form.code.trim().toUpperCase(), expiryDate: form.expiryDate || null,
+      description: form.description, isActive: form.isActive };
+    if (isPromo) Object.assign(payload, {
+      discountType: form.discountType, discountValue: Number(form.discountValue), maxUses: Number(form.maxUses), applicablePlans: form.applicablePlans,
+    });
+    else payload.plan = form.plan;
+    setSaving(true); setFormError(""); setNotice("");
     try {
-      const payload = {
-        ...promoForm,
-        applicablePlans: promoForm.applicablePlans ? [promoForm.applicablePlans] : []
-      };
-
-      if (editId) {
-        await API.put(`/admin/promo/${editId}`, payload);
-      } else {
-        await API.post("/admin/promo", payload);
-      }
-      closeModals();
-      fetchPromos();
-    } catch (err) { alert(err.response?.data?.message || "Error saving promo"); }
-    setLoading(false);
+      const response = form._id ? await API.put("/admin/" + kind + "/" + form._id, payload) : await API.post("/admin/" + kind, payload);
+      if (response.data.success !== true) throw new Error("Save failed");
+      setForm(null); setNotice(singular + " saved."); reload();
+    } catch (e) { setFormError(messageFor(e, "Code could not be saved.")); }
+    finally { setSaving(false); }
   };
 
-  const handleCreateVoucher = async () => {
-    if (!voucherForm.code) return alert("Code is required");
-    if (!voucherForm.plan) return alert("Please select a plan for this voucher");
-    setLoading(true);
+  const changeStatus = async () => {
+    if (!confirm || saving) return;
+    setSaving(true); setFormError(""); setNotice("");
     try {
-      if (editId) {
-        await API.put(`/admin/voucher/${editId}`, voucherForm);
-      } else {
-        await API.post("/admin/voucher", voucherForm);
-      }
-      closeModals();
-      fetchVouchers();
-    } catch (err) { alert(err.response?.data?.message || "Error saving voucher"); }
-    setLoading(false);
+      const next = !confirm.isActive;
+      const response = await API.put("/admin/" + kind + "/" + confirm._id, { isActive: next });
+      if (response.data.success !== true) throw new Error("Update failed");
+      setConfirm(null); setNotice(singular + (next ? " enabled." : " disabled. Usage history retained.")); reload();
+    } catch (e) { setFormError(messageFor(e, "Status could not be updated.")); }
+    finally { setSaving(false); }
   };
 
-  const handleDelete = async (type, id) => {
-    if (!window.confirm(`Delete this ${type} permanently?`)) return;
-    try {
-      await API.delete(`/admin/${type}/${id}`);
-      type === "promo" ? fetchPromos() : fetchVouchers();
-    } catch (err) { alert("Delete failed"); }
-  };
+  function planLabels(item) {
+    if (isPromo && !item.applicablePlans?.length) return "All eligible plans";
+    const selected = isPromo ? item.applicablePlans : [item.plan];
+    return selected.map(plan => plan?.name || plans?.find(p => p._id === getId(plan))?.name || "Plan unavailable").join(", ");
+  }
 
-  const openEdit = (type, data) => {
-    setEditId(data._id);
-    if (type === "promo") {
-      setPromoForm({
-        code: data.code,
-        discountType: data.discountType,
-        discountValue: data.discountValue,
-        maxUses: data.maxUses,
-        applicablePlans: data.applicablePlans?.[0] || ""
-      });
-      setShowPromoModal(true);
-    } else {
-      setVoucherForm({
-        code: data.code,
-        plan: data.plan?._id || data.plan || "",
-        validityDays: data.validityDays
-      });
-      setShowVoucherModal(true);
-    }
-  };
+  return <div className="page-section offer-page">
+    <header className="offer-header">
+      <div className="offer-heading">
+        <span className="offer-mark"><Icon size={22} /></span>
+        <div><h1>{title}</h1><p>{isPromo ? "Manage discounts for paid subscriptions." : "Manage single-use codes for complimentary access."}</p></div>
+      </div>
+      <div className="offer-actions">
+        <button className="offer-btn" type="button" aria-label="Refresh codes" onClick={reload} disabled={loading}><RefreshCw size={16} /> Refresh</button>
+        <button className="offer-btn offer-primary offer-new" type="button" onClick={() => start()} disabled={plans === null || loading || saving}><Plus size={17} /> New {singular.toLowerCase()}</button>
+      </div>
+    </header>
+    {(loadError || planError) && <p className="offer-error" role="alert">{[loadError, planError].filter(Boolean).join(" ")}</p>}
+    {!!notice && <p className="offer-success" role="status"><CircleCheck size={16} />{notice}</p>}
 
-  const openView = (type, data) => {
-    setViewData({ ...data, _type: type });
-    setShowViewModal(true);
-  };
+    {!loading && items !== null && <div className="offer-metrics">
+      {[
+        {label: isPromo ? "Total promo codes" : "Total vouchers", count: items.length, icon: Icon},
+        {label: isPromo ? "Claimed uses" : "Claimed", count: totals.claimed, icon: CircleCheck},
+        {label: isPromo ? "Uses left" : "Unclaimed left", count: totals.left, icon: Icon},
+      ].map(({ label, count, icon: MetricIcon }) => <div className="offer-metric" key={label}>
+        <span className="offer-metric-icon"><MetricIcon size={17} /></span><div><span>{label}</span><strong>{formatCount(count)}</strong></div>
+      </div>)}
+    </div>}
 
-  const closeModals = () => {
-    setShowPromoModal(false);
-    setShowVoucherModal(false);
-    setShowViewModal(false);
-    setEditId(null);
-    setViewData(null);
-    setPromoForm({ code: "", discountType: "percentage", discountValue: "", maxUses: "", applicablePlans: "" });
-    setVoucherForm({ code: "", plan: "", validityDays: "" });
-  };
+    {form && <OfferDialog label="offer-editor-title" busy={saving} onDismiss={closeForm}>
+      <form className="offer-editor" onSubmit={save}>
+        <header className="offer-dialog-head">
+          <div className="offer-heading"><span className="offer-mark"><Icon size={21} /></span>
+            <div><h2 id="offer-editor-title">{form._id ? "Edit " : "New "}{singular.toLowerCase()}</h2>
+            <p>{isPromo ? "Set the discount and choose which plans can use it." : "Access lasts as long as the selected plan."}</p></div>
+          </div>
+          <button type="button" className="offer-btn offer-icon-btn" disabled={saving} onClick={closeForm} aria-label="Close editor"><X size={18} /></button>
+        </header>
+        <div className="offer-dialog-body">
+      <div className="offer-fields">
+        <label>Code <input data-offer-initial-focus required placeholder={isPromo ? "e.g. WEEKEND20" : "e.g. GIFT2026"} minLength={3} maxLength={40} pattern={"[A-Za-z0-9][A-Za-z0-9_\\-]{2,39}"} autoComplete="off"
+          value={form.code} disabled={form.codeLocked} onChange={e => putField("code", e.target.value.toUpperCase())} /></label>
+        {isPromo ? <>
+          <label>Discount type <select value={form.discountType} onChange={e => putField("discountType", e.target.value)}><option value="percentage">Percentage</option><option value="flat">Fixed amount (INR)</option></select></label>
+          <label>{form.discountType === "percentage" ? "Discount (%)" : "Discount (INR)"} <input type="number" required min="0.01" max={form.discountType === "percentage" ? "99.99" : "1000000"} step="0.01" value={form.discountValue} onChange={e => putField("discountValue", e.target.value)} /></label>
+          <label>Usage limit <input type="number" required min={1} max={100000} step={1} value={form.maxUses} onChange={e => putField("maxUses", e.target.value)} /></label>
+        </> : <>
+          <label>Plan <select required value={form.plan} onChange={e => putField("plan", e.target.value)}>
+            <option value="">Select a plan</option>
+            {(plans || []).map(p => <option key={p._id} value={p._id}>{p.name}</option>)}
+            {form.plan && !plans?.some(p => p._id === form.plan) && <option value={form.plan}>Current plan unavailable</option>}
+          </select></label>
+          <div className="offer-duration">
+            <span>Access duration</span>
+            <output>{Number.isSafeInteger(selectedPlan?.duration) && selectedPlan.duration > 0 ? selectedPlan.duration + (selectedPlan.duration === 1 ? " day" : " days") : form.plan ? "Duration unavailable" : "Choose a plan"}</output>
+            <small>Starts when the voucher is redeemed.</small>
+          </div>
+        </>}
+        <label>{isPromo ? "Use by" : "Redeem by"} <input type="date" value={form.expiryDate} onChange={e => putField("expiryDate", e.target.value)} /><small>{isPromo ? "Optional. Last day to use the code (IST)." : "Optional. Last day to redeem (IST)."}</small></label>
 
-  return (
-    <div className="page-section">
-      <div className="pg-header">
-        <div>
-          <h1 className="pg-title"><Activity size={32} /> Promo & Voucher Hub</h1>
-          <p className="pg-sub">Manage discounts and prepaid access</p>
+        {isPromo && <details className="offer-plans">
+          <summary>
+            <span><strong>Eligible plans</strong><small>{form.applicablePlans.length ? form.applicablePlans.length + (form.applicablePlans.length === 1 ? " plan selected" : " plans selected") : "All active paid plans"}</small></span>
+            <ChevronDown size={16} aria-hidden="true" />
+          </summary>
+          <div className="offer-plan-options">
+          <small>Choose specific plans, or leave all unchecked to allow any active paid plan.</small>
+          <div>{(plans || []).map(p => <label className="offer-check" key={p._id}>
+            <input type="checkbox" checked={form.applicablePlans.includes(p._id)}
+              onChange={e => putField("applicablePlans", e.target.checked ? [...form.applicablePlans, p._id] : form.applicablePlans.filter(id => id !== p._id))} /> {p.name}
+          </label>)}</div>
+          {form.applicablePlans.filter(id => !plans?.some(p => p._id === id)).map(id => <label className="offer-check" key={id}>
+            <input type="checkbox" checked onChange={() => putField("applicablePlans", form.applicablePlans.filter(value => value !== id))} /> Unavailable plan (uncheck to remove)
+          </label>)}
+          </div>
+        </details>}
+                <label className="offer-description">Description (optional)<textarea rows={2} placeholder="Add a note for your team" maxLength={400} value={form.description} onChange={e => putField("description", e.target.value)} /></label>
+        <label className="offer-active-row"><span><strong>Active</strong><small>{isPromo ? "Allow eligible users to apply the discount." : "Allow an eligible user to redeem this voucher."}</small></span>
+          <input type="checkbox" role="switch" aria-label="Active" checked={form.isActive} onChange={e => putField("isActive", e.target.checked)} /></label>
+      </div>
+          {!!formError && <p className="offer-error" role="alert">{formError}</p>}
+        </div>
+        <footer className="offer-actions offer-footer">
+          <button type="button" className="offer-btn" disabled={saving} onClick={closeForm}>Cancel</button>
+          <button type="submit" className="offer-btn offer-primary" disabled={saving || plans === null}>{saving ? "Saving..." : form._id ? "Save changes" : isPromo ? "Create promo code" : "Create voucher"}</button>
+        </footer>
+      </form>
+    </OfferDialog>}
+
+    <section className="offers-list" aria-labelledby="offer-list-title">
+      <div className="offer-list-tools">
+        <div className="offer-list-title"><h2 id="offer-list-title">{isPromo ? "All promo codes" : "All vouchers"}</h2>
+          {!loading && items !== null && <span>{matches.length.toLocaleString("en-IN")}{filter !== "All" || search.trim() ? " matching" : " total"}</span>}
+        </div>
+        <div className="offer-list-controls">
+          <label className="offer-search"><Search size={16} /><input type="search" placeholder={isPromo ? "Search promo codes" : "Search vouchers"} aria-label="Search codes" value={search} onChange={e => {setSearch(e.target.value);setPage(1);}} /></label>
+          <label className="offer-filter"><ListFilter size={16} /><select aria-label="Filter by status" value={filter} onChange={e => {setFilter(e.target.value);setPage(1);}}>
+            {options.filter(value => isPromo ? value !== "Redeemed" : value !== "Limit reached").map(value => <option key={value} value={value}>{value === "All" ? "All statuses" : value}</option>)}
+          </select></label>
         </div>
       </div>
-
-      <div className="content-box">
-        <div className="filter-row" style={{ display: "flex", gap: 12, marginBottom: 32, alignItems: "center", borderBottom: "1px solid var(--border)", paddingBottom: "20px" }}>
-          <div className="segmented-switch">
-            {[
-              { id: "promo", label: "Promo Codes", icon: Tag },
-              { id: "voucher", label: "Vouchers", icon: Ticket },
-            ].map((t) => {
-              const IconComp = t.icon;
-              return (
-                <button
-                  key={t.id}
-                  type="button"
-                  className={`segmented-switch-btn ${tab === t.id ? "active" : ""}`}
-                  onClick={() => setTab(t.id)}
-                >
-                  {tab === t.id && (
-                    <motion.div
-                      layoutId="activePromoTabPill"
-                      className="segmented-switch-active-bg"
-                      transition={{ type: "spring", stiffness: 450, damping: 32 }}
-                    />
-                  )}
-                  <span className="segmented-switch-btn-text" style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
-                    <IconComp size={15} /> {t.label}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-        </div>
-
-        {tab === "promo" ? (
-          <div className="table-section">
-            <div className="section-head" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "16px" }}>
-              <h3 style={{ margin: 0 }}><Tag size={20} /> Active Promo Codes</h3>
-              <button className="btn btn-primary" onClick={() => setShowPromoModal(true)}>
-                <Plus size={18} /> Add Promo
-              </button>
-            </div>
-
-            <div className="tbl-wrap">
-              <table className="tbl">
-                <thead>
-                  <tr>
-                    <th>Code</th><th>Type</th><th>Discount</th><th>Usage</th><th>Plan</th><th>Actions</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {promos.length === 0 ? (
-                    <tr><td colSpan={6}>No promos found</td></tr>
-                  ) : promos.map((p) => (
-                    <tr key={p._id}>
-                      <td style={{ fontWeight: 700, color: 'var(--primary)' }}>{p.code}</td>
-                      <td style={{ textTransform: 'capitalize' }}>{p.discountType}</td>
-                      <td>{p.discountType === 'percentage' ? `${p.discountValue}%` : `₹${p.discountValue}`}</td>
-                      <td>{p.usedCount} / {p.maxUses}</td>
-                      <td>
-                        <span className={`badge ${p.applicablePlans?.length ? 'badge-pub' : 'badge-draft'}`}>
-                          {p.applicablePlans?.length ? plans.find(pl => pl._id === p.applicablePlans[0])?.name || 'Selected Plan' : 'All Plans'}
-                        </span>
-                      </td>
-                      <td>
-                        <div className="tbl-actions">
-                          <button className="icon-btn view" onClick={() => openView('promo', p)} title="View">
-                            <Eye size={18} />
-                          </button>
-                          <button className="icon-btn edit" onClick={() => openEdit('promo', p)} title="Edit">
-                            <Edit2 size={18} />
-                          </button>
-                          <button className="icon-btn del" onClick={() => handleDelete('promo', p._id)} title="Delete">
-                            <Trash2 size={18} />
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        ) : (
-          <div className="table-section">
-            <div className="section-head" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "16px" }}>
-              <h3 style={{ margin: 0 }}><Ticket size={20} /> Managed Vouchers</h3>
-              <button className="btn btn-primary" onClick={() => setShowVoucherModal(true)}>
-                <Plus size={18} /> Add Voucher
-              </button>
-            </div>
-
-            <div className="tbl-wrap">
-              <table className="tbl">
-                <thead>
-                  <tr>
-                    <th>Code</th><th>Linked Plan</th><th>Validity</th><th>Status</th><th>Actions</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {vouchers.length === 0 ? (
-                    <tr><td colSpan={5}>No vouchers found</td></tr>
-                  ) : vouchers.map((v) => (
-                    <tr key={v._id}>
-                      <td style={{ fontWeight: 700, color: 'var(--primary)' }}>{v.code}</td>
-                      <td>{v.plan?.name || "N/A"}</td>
-                      <td>{v.validityDays} Days</td>
-                      <td>
-                        <span className={`badge ${v.isUsed ? 'badge-draft' : 'badge-pub'}`}>
-                          {v.isUsed ? 'Used' : 'Available'}
-                        </span>
-                      </td>
-                      <td>
-                        <div className="tbl-actions">
-                          <button className="icon-btn view" onClick={() => openView('voucher', v)} title="View">
-                            <Eye size={18} />
-                          </button>
-                          <button className="icon-btn edit" onClick={() => openEdit('voucher', v)} title="Edit">
-                            <Edit2 size={18} />
-                          </button>
-                          <button className="icon-btn del" onClick={() => handleDelete('voucher', v._id)} title="Delete">
-                            <Trash2 size={18} />
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        )}
+      {loading || items === null || !matches.length ? <div className="offer-empty">
+        <span className="offer-mark">{loading ? <RefreshCw size={23} /> : items === null ? <CircleAlert size={23} /> : search.trim() || filter !== "All" ? <SearchX size={23} /> : <Icon size={23} />}</span>
+        <h3 role="status">{loading ? "Loading codes..." : items === null ? "Could not load codes" : search.trim() || filter !== "All" ? "No matching codes" : isPromo ? "No promo codes yet" : "No vouchers yet"}</h3>
+        {!loading && (items === null ? <button className="offer-btn" type="button" onClick={reload}><RefreshCw size={15} /> Try again</button>
+          : search.trim() || filter !== "All" ? <><p>Try another search or reset your filters.</p><button className="offer-btn" type="button" onClick={() => { setSearch(""); setFilter("All"); setPage(1); }}>Clear filters</button></>
+          : <p>{isPromo ? "Create a promo code to offer a discount at checkout." : "Create a voucher to give someone complimentary access."}</p>)}
+      </div> : <div className="offers-table-wrap"><table className="offers-table">
+        <thead><tr><th>Code</th><th>Plan</th><th>{isPromo ? "Discount / claims" : "Validity"}</th><th>Expiry (IST)</th><th>Status</th><th>Actions</th></tr></thead>
+                <tbody>{rows.map(item => {
+          const { claimed, pending, limit, left } = claimCounts(item, isPromo);
+          return <tr key={item._id}>
+          <td data-label="Code"><strong className="offer-code">{item.code}</strong>{item.description && <small>{item.description}</small>}</td>
+          <td data-label="Plan">{planLabels(item)}</td>
+          <td data-label={isPromo ? "Discount / claims" : "Validity"}>{isPromo ?
+            <>{item.discountType === "percentage" ? item.discountValue + "%" : formatMoney(item.discountValue)}
+              <small>{formatCount(claimed)} of {formatCount(limit)} claimed · {formatCount(left)} left{pending > 0 ? " · " + formatCount(pending) + " pending" : ""}</small></> :
+            <>{item.validityDays > 0 ? item.validityDays + (item.validityDays === 1 ? " day" : " days") : "Not available"}<small>{claimed ? item.usedBy?.name ? "Claimed by " + item.usedBy.name : "Claimed" : left ? "Unclaimed · 1 left" : "0 available"}</small></>}</td>
+          <td data-label="Expiry (IST)">{formatExpiry(item.expiryDate)}</td>
+          <td data-label="Status"><span className={"offer-badge " + (statusClass[item.status] || "quiet")}>{item.status || "Unknown"}</span></td>
+          <td data-label="Actions"><div className="offer-actions">
+            {(!item.isUsed || isPromo) && <>
+              <button className="offer-btn offer-icon-btn" type="button" title="Edit code" aria-label={"Edit " + item.code} disabled={saving || plans === null} onClick={() => start(item)}><Edit2 size={14} /></button>
+              <button className="offer-btn offer-icon-btn" type="button" title={item.isActive ? "Disable code" : "Enable code"} aria-label={(item.isActive ? "Disable " : "Enable ") + item.code} disabled={saving} onClick={() => {setFormError("");setConfirm(item);}}><Power size={14} /></button>
+            </>}
+          </div></td>
+        </tr>;})}</tbody>
+      </table></div>}
+      {!loading && items !== null && matches.length > 0 && <div className="offer-pagination">
+        <span>Showing {(currentPage - 1) * PAGE_SIZE + 1}–{Math.min(currentPage * PAGE_SIZE, matches.length)} of {matches.length}</span>
+        {pages > 1 && <div className="offer-actions">
+          <button className="offer-btn offer-icon-btn" type="button" aria-label="Previous page" disabled={currentPage <= 1} onClick={() => setPage(currentPage - 1)}><ChevronLeft size={16} /></button>
+          <span>Page {currentPage} of {pages}</span>
+          <button className="offer-btn offer-icon-btn" type="button" aria-label="Next page" disabled={currentPage >= pages} onClick={() => setPage(currentPage + 1)}><ChevronRight size={16} /></button>
+        </div>}
+      </div>}
+    </section>
+    {confirm && <OfferDialog label="offer-confirm-title" alert busy={saving} onDismiss={closeConfirm}>
+      <div className="offer-confirm">
+        <header className="offer-heading"><span className="offer-mark"><Power size={20} /></span><h2 id="offer-confirm-title">{confirm.isActive ? "Disable" : "Enable"} {confirm.code}?</h2></header>
+        <p>{confirm.isActive ? "New uses will stop. Existing usage and redemptions are kept." : "Eligible users can use this code again if it has not expired."}</p>
+        {!!formError && <p className="offer-error" role="alert">{formError}</p>}
       </div>
-
-      {/* PROMO MODAL */}
-      {showPromoModal && (
-        <div className="modal-overlay" onClick={closeModals}>
-          <div className="modal-box modal-box-form" onClick={(e) => e.stopPropagation()}>
-            <div className="modal-head">
-              <h3>{editId ? "Edit Promo Code" : "Create New Promo"}</h3>
-              <button className="modal-close" onClick={closeModals}><X size={24} /></button>
-            </div>
-            <div className="modal-body">
-              <div className="form-grid-2">
-                <div className="form-row">
-                  <label className="form-label">Promo Code *</label>
-                  <input className="form-input" placeholder="SUMMER50" value={promoForm.code} onChange={(e) => setPromoForm({...promoForm, code: e.target.value.toUpperCase()})} />
-                </div>
-                <div className="form-row">
-                  <label className="form-label">Discount Type</label>
-                  <select className="form-input" value={promoForm.discountType} onChange={(e) => setPromoForm({...promoForm, discountType: e.target.value})}>
-                    <option value="percentage">Percentage (%)</option>
-                    <option value="flat">Flat Amount</option>
-                  </select>
-                </div>
-                <div className="form-row">
-                  <label className="form-label">Discount Value</label>
-                  <input className="form-input" type="number" placeholder="10" value={promoForm.discountValue} onChange={(e) => setPromoForm({...promoForm, discountValue: e.target.value})} />
-                </div>
-                <div className="form-row">
-                  <label className="form-label">Max Usage Limit</label>
-                  <input className="form-input" type="number" placeholder="100" value={promoForm.maxUses} onChange={(e) => setPromoForm({...promoForm, maxUses: e.target.value})} />
-                </div>
-              </div>
-              <div className="form-row" style={{ marginTop: '16px' }}>
-                <label className="form-label">Applicable Plan</label>
-                <select className="form-input" value={promoForm.applicablePlans} onChange={(e) => setPromoForm({...promoForm, applicablePlans: e.target.value})}>
-                  <option value="">All Plans (Default)</option>
-                  {plans.map(p => <option key={p._id} value={p._id}>{p.name}</option>)}
-                </select>
-                <p className="pg-sub" style={{ fontSize: '0.75rem' }}>If no plan is selected, the promo will apply to all subscription plans.</p>
-              </div>
-            </div>
-            <div className="modal-footer">
-              <button className="btn btn-ghost" onClick={closeModals}>Cancel</button>
-              <button className="btn btn-primary" onClick={handleCreatePromo} disabled={loading}>
-                {loading ? "Saving..." : (editId ? "Update Promo" : "Create Promo")}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* VOUCHER MODAL */}
-      {showVoucherModal && (
-        <div className="modal-overlay" onClick={closeModals}>
-          <div className="modal-box modal-box-form" onClick={(e) => e.stopPropagation()}>
-            <div className="modal-head">
-              <h3>{editId ? "Edit Voucher" : "Generate New Voucher"}</h3>
-              <button className="modal-close" onClick={closeModals}><X size={24} /></button>
-            </div>
-            <div className="modal-body">
-              <div className="form-row" style={{ marginBottom: '16px' }}>
-                <label className="form-label">Voucher Code *</label>
-                <input className="form-input" placeholder="VOUCH-123" value={voucherForm.code} onChange={(e) => setVoucherForm({...voucherForm, code: e.target.value.toUpperCase()})} />
-              </div>
-              <div className="form-grid-2">
-                <div className="form-row">
-                  <label className="form-label">Assign to Plan *</label>
-                  <select className="form-input" value={voucherForm.plan} onChange={(e) => setVoucherForm({...voucherForm, plan: e.target.value})}>
-                    <option value="">Select Plan</option>
-                    {plans.map(p => <option key={p._id} value={p._id}>{p.name}</option>)}
-                  </select>
-                </div>
-                <div className="form-row">
-                  <label className="form-label">Validity (Days) *</label>
-                  <input className="pv-input form-input" type="number" placeholder="30" value={voucherForm.validityDays} onChange={(e) => setVoucherForm({...voucherForm, validityDays: e.target.value})} />
-                </div>
-              </div>
-            </div>
-            <div className="modal-footer">
-              <button className="btn btn-ghost" onClick={closeModals}>Cancel</button>
-              <button className="btn btn-primary" onClick={handleCreateVoucher} disabled={loading}>
-                {loading ? "Saving..." : (editId ? "Update Voucher" : "Generate Voucher")}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* VIEW MODAL */}
-      {showViewModal && viewData && (
-        <div className="modal-overlay" onClick={closeModals}>
-          <div className="modal-box modal-box-view" style={{ maxWidth: '600px' }} onClick={(e) => e.stopPropagation()}>
-            <div className="modal-head" style={{ background: 'linear-gradient(135deg, var(--bg2) 0%, var(--bg3) 100%)', borderBottom: '1px solid var(--border)' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                <div style={{ 
-                  background: viewData._type === 'promo' ? 'rgba(99, 102, 241, 0.2)' : 'rgba(244, 72, 182, 0.2)', 
-                  padding: '8px', 
-                  borderRadius: '10px' 
-                }}>
-                  {viewData._type === 'promo' ? <Tag size={20} color="var(--pv-primary)" /> : <Ticket size={20} color="var(--pv-secondary)" />}
-                </div>
-                <h3 style={{ margin: 0 }}>{viewData._type.toUpperCase()} Details</h3>
-              </div>
-              <button className="modal-close" onClick={closeModals}><X size={24} /></button>
-            </div>
-
-            <div className="modal-body" style={{ padding: '30px' }}>
-              {/* Header Info */}
-              <div style={{ textAlign: 'center', marginBottom: '32px' }}>
-                <h2 style={{ 
-                  fontSize: '2.5rem', 
-                  fontWeight: 900, 
-                  margin: '0 0 8px 0', 
-                  letterSpacing: '2px',
-                  color: viewData._type === 'promo' ? 'var(--pv-primary)' : 'var(--pv-secondary)'
-                }}>
-                  {viewData.code}
-                </h2>
-                <span className={`badge ${viewData.isUsed || (viewData.usedCount >= viewData.maxUses) ? 'badge-draft' : 'badge-pub'}`} style={{ padding: '6px 16px', fontSize: '0.85rem' }}>
-                  {viewData._type === 'promo' ? `${viewData.usedCount}/${viewData.maxUses} Used` : (viewData.isUsed ? 'Redeemed' : 'Available')}
-                </span>
-              </div>
-
-              {/* Details Grid */}
-              <div style={{ 
-                display: 'grid', 
-                gridTemplateColumns: '1fr 1fr', 
-                gap: '24px', 
-                background: 'rgba(15, 23, 42, 0.3)', 
-                padding: '24px', 
-                borderRadius: '16px',
-                border: '1px solid rgba(255,255,255,0.05)'
-              }}>
-                <div className="detail-item">
-                  <strong style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '4px', fontSize: '0.7rem', color: 'var(--text-muted)' }}>
-                    <Activity size={14} /> DISCOUNT
-                  </strong>
-                  <span style={{ fontSize: '1.1rem', fontWeight: 600 }}>
-                    {viewData._type === 'promo' ? `${viewData.discountValue}${viewData.discountType === 'percentage' ? '%' : '₹'}` : 'N/A'}
-                  </span>
-                  {viewData._type === 'promo' && <small style={{ color: 'var(--text-muted)', fontSize: '0.75rem' }}>({viewData.discountType})</small>}
-                </div>
-
-                <div className="detail-item">
-                  <strong style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '4px', fontSize: '0.7rem', color: 'var(--text-muted)' }}>
-                    <Layers size={14} /> PLAN 
-                  </strong>
-                  <span style={{ fontSize: '1.1rem', fontWeight: 600 }}>
-                    {viewData._type === 'promo' 
-                      ? (viewData.applicablePlans?.length ? plans.find(pl => pl._id === viewData.applicablePlans[0])?.name : 'All Plans')
-                      : (viewData.plan?.name || "N/A")}
-                  </span>
-                </div>
-
-                <div className="detail-item">
-                  <strong style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '4px', fontSize: '0.7rem', color: 'var(--text-muted)' }}>
-                    <Calendar size={14} /> VALIDITY
-                  </strong>
-                  <span style={{ fontSize: '1.1rem', fontWeight: 600 }}>
-                    {viewData._type === 'promo' ? 'Forever' : `${viewData.validityDays} Days`}
-                  </span>
-                </div>
-
-                <div className="detail-item">
-                  <strong style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '4px', fontSize: '0.7rem', color: 'var(--text-muted)' }}>
-                    <User size={14} /> USAGE LIMIT
-                  </strong>
-                  <span style={{ fontSize: '1.1rem', fontWeight: 600 }}>
-                    {viewData._type === 'promo' ? viewData.maxUses : '1 Time'}
-                  </span>
-                </div>
-
-                <div className="detail-item" style={{ gridColumn: 'span 2', borderTop: '1px solid rgba(255,255,255,0.05)', paddingTop: '16px' }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', color: 'var(--text-muted)', fontSize: '0.8rem' }}>
-                    <span>Created: {new Date(viewData.createdAt).toLocaleDateString()}</span>
-                    <span>Updated: {new Date(viewData.updatedAt).toLocaleDateString()}</span>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <div className="modal-footer" style={{ borderTop: 'none' }}>
-              <button className="btn btn-ghost" onClick={closeModals} style={{ width: '100%', borderRadius: '12px' }}>Close Window</button>
-            </div>
-          </div>
-        </div>
-      )}
-    </div>
-  );
+      <footer className="offer-actions offer-footer">
+        <button type="button" className="offer-btn" data-offer-initial-focus disabled={saving} onClick={closeConfirm}>Cancel</button>
+        <button type="button" className="offer-btn offer-primary" disabled={saving} onClick={changeStatus}>{saving ? "Saving..." : confirm.isActive ? "Disable" : "Enable"}</button>
+      </footer>
+    </OfferDialog>}
+  </div>;
 }

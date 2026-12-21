@@ -78,6 +78,9 @@ const promoSchema =
       // USED COUNT
       // ========================================
 
+      reservedOrders: { type: [String], default: [] },
+      settledOrders: { type: [String], default: [] },
+
       usedCount: {
         type: Number,
 

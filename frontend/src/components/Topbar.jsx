@@ -80,6 +80,8 @@ const ADMIN_PAGES_AND_ACTIONS = [
   { title: "Add Audio Story", subtitle: "Upload podcasts & audio narrations", link: "/dashboard/add-audio-story", type: "Action", icon: Plus, keywords: ["add audio", "upload podcast", "narration", "create audio"] },
   { title: "Audio Stories", subtitle: "Podcasts & audio content library", link: "/dashboard/audio-content", type: "Page", icon: Headphones, keywords: ["audio", "podcasts", "stories", "episodes", "narration"] },
   { title: "Subscription Plans", subtitle: "Pricing plans, features & tiers", link: "/dashboard/plans", type: "Page", icon: CreditCard, keywords: ["plans", "pricing", "subscriptions", "tiers", "payment", "passes"] },
+  { title: "Promo Codes", subtitle: "Subscription discounts", link: "/dashboard/promo", type: "Page", icon: CreditCard, keywords: ["promo codes", "discounts", "coupons"] },
+  { title: "Vouchers", subtitle: "Single-use subscription access", link: "/dashboard/vouchers", type: "Page", icon: CreditCard, keywords: ["vouchers", "gift codes", "redeem"] },
   { title: "Subscribed Users", subtitle: "Active VIP & paid subscribers", link: "/dashboard/pricing", type: "Page", icon: User, keywords: ["subscribed users", "vip members", "active plans", "subscribers"] },
   { title: "Notifications Hub", subtitle: "Broadcast alerts & user push notifications", link: "/dashboard/notifications", type: "Page", icon: Bell, keywords: ["notifications", "broadcast", "alerts", "push", "send message"] },
   { title: "Legal Documents", subtitle: "Privacy policy, terms & legal agreements", link: "/dashboard/legal", type: "Page", icon: FileText, keywords: ["legal", "privacy", "terms", "policy", "agreement"] },

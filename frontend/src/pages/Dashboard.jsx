@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
-import API from "../api/axios";
+import API, { BASE_URL } from "../api/axios";
 import { getInitialsAvatar } from "../utils/avatar";
 import "./Dashboard.css";
+import RevenueChart from "../components/RevenueChart";
 import {
   LayoutDashboard,
   Users,
@@ -42,185 +43,84 @@ function MinimalChartTip({ active, payload, label }) {
   );
 }
 
-export default function Dashboard() {
-  const [users, setUsers] = useState([]);
-  const [subscriptionStats, setSubscriptionStats] = useState({
-    totalSubscribedUsers: 0,
-    totalNotSubscribedUsers: 0,
-    expirySubscriptionCount: 0,
-  });
-  const [registrationStats, setRegistrationStats] = useState({
-    todayRegistration: 0,
-    yesterdayRegistration: 0,
-    totalRegistration: 0,
-  });
-  const [incomeStats, setIncomeStats] = useState({
-    todayIncome: 0,
-    yesterdayIncome: 0,
-    weeklyIncome: 0,
-    monthlyIncome: 0,
-    yearlyIncome: 0,
-    totalIncome: 0,
-  });
+const CONTENT_TYPES = [["movies", "Movies"], ["series", "Series"], ["microdramas", "Microdramas"]];
+const numberFormat = new Intl.NumberFormat("en-IN");
+const moneyFormat = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 2 });
+const isCount = (value) => Number.isSafeInteger(value) && value >= 0;
+const isAmount = (value) => typeof value === "number" && Number.isFinite(value) && value >= 0;
+const metric = (value, loading, formatter = numberFormat) => loading ? "…" :
+  isAmount(value) ? formatter.format(value) : "Unavailable";
 
+function apiData(response) {
+  if (response?.data?.success !== true) throw new Error("Unexpected dashboard response");
+  return response.data;
+}
+
+function getAvatar(user) {
+  const image = user.profileImage || user.profilePic || user.avatar || user.photo;
+  if (!image || typeof image !== "string") return getInitialsAvatar(user.name || user.email || "");
+  return /^https?:\/\//i.test(image) ? image : BASE_URL + "/" + image.replace(/^\/+/, "");
+}
+
+const ACCOUNT_STATES = { active: ["Active", "badge-active"], blocked: ["Blocked", "badge-blocked"] };
+function AccountStatus({ user }) {
+  const [label, cssClass] = ACCOUNT_STATES[String(user.status || "").toLowerCase()] ?? ["Unknown", ""];
+  return <span className={"badge " + cssClass}>{label}</span>;
+}
+
+export default function Dashboard() {
+  const [stats, setStats] = useState({});
   const [loading, setLoading] = useState(true);
   const [timeframe, setTimeframe] = useState("weekly");
-  const [growthData, setGrowthData] = useState([]);
-  const [growthCache, setGrowthCache] = useState({});
-  const [contentStats, setContentStats] = useState([]);
-
-  const extractNum = (v) => {
-    if (typeof v === "number") return v;
-    if (typeof v === "object" && v !== null) return Number(v.total || v.amount || 0) || 0;
-    const n = Number(v);
-    return isNaN(n) ? 0 : n;
-  };
-
-  const formatCurrency = (value) => {
-    const num = extractNum(value);
-    return `₹${num.toLocaleString("en-IN")}`;
-  };
-
-  async function fetchData() {
-    setLoading(true);
-    try {
-      const [uRes, sRes, gRes, subStatsRes, incomeStatsRes, regStatsRes] = await Promise.all([
-        API.get("/admin/users"),
-        API.get("/admin/content/stats"),
-        API.get(`/admin/user/growth?period=${timeframe}`),
-        API.get("/admin/subscription/stats"),
-        API.get("/admin/subscription/income-stats"),
-        API.get("/admin/user/registration-stats"),
-      ]);
-
-      // Parse Content Stats
-      const rawStats = sRes.data?.stats || sRes.data?.data || sRes.data || {};
-      let parsedStats = [];
-      if (Array.isArray(rawStats)) {
-        parsedStats = rawStats;
-      } else if (typeof rawStats === "object") {
-        parsedStats = [
-          { name: "Movies", value: rawStats.movies || 0 },
-          { name: "Series", value: rawStats.series || 0 },
-          { name: "Microdramas", value: rawStats.microdramas || 0 },
-        ];
-      }
-      setContentStats(parsedStats);
-
-      const fetchedGrowth = gRes.data?.data || [];
-      setGrowthData(fetchedGrowth);
-      setGrowthCache((prev) => ({ ...prev, [timeframe]: fetchedGrowth }));
-
-      setSubscriptionStats(subStatsRes.data?.data || {
-        totalSubscribedUsers: 0,
-        totalNotSubscribedUsers: 0,
-        expirySubscriptionCount: 0,
-      });
-
-      const rawIncome = incomeStatsRes.data?.data || incomeStatsRes.data?.incomeStats || incomeStatsRes.data || {};
-      setIncomeStats({
-        todayIncome: extractNum(rawIncome.todayIncome),
-        yesterdayIncome: extractNum(rawIncome.yesterdayIncome),
-        weeklyIncome: extractNum(rawIncome.weeklyIncome),
-        monthlyIncome: extractNum(rawIncome.monthlyIncome),
-        yearlyIncome: extractNum(rawIncome.yearlyIncome),
-        totalIncome: extractNum(rawIncome.totalIncome),
-      });
-
-      setRegistrationStats(regStatsRes.data?.data || {
-        todayRegistration: 0,
-        yesterdayRegistration: 0,
-        totalRegistration: 0,
-      });
-
-      setUsers(uRes.data?.users || uRes.data?.data || uRes.data || []);
-    } catch (err) {
-      console.error("Dashboard fetch error:", err);
-    }
-    setLoading(false);
-  }
-
-  const handleTimeframeChange = async (period) => {
-    if (period === timeframe) return;
-    setTimeframe(period);
-
-    // Instant UI switch if cached
-    if (growthCache[period]) {
-      setGrowthData(growthCache[period]);
-    }
-
-    try {
-      const gRes = await API.get(`/admin/user/growth?period=${period}`);
-      const fetchedData = gRes.data?.data || [];
-      setGrowthData(fetchedData);
-      setGrowthCache((prev) => ({ ...prev, [period]: fetchedData }));
-    } catch (err) {
-      console.error("User growth timeframe fetch error:", err);
-    }
-  };
+  const [growth, setGrowth] = useState(null);
+  const [revision, setRevision] = useState(0);
 
   useEffect(() => {
-    fetchData();
-  }, []);
+    const controller = new AbortController();
+    const request = (path) => API.get(path, { signal: controller.signal }).then(apiData);
+    const requests = {
+      accounts: request("/admin/users?page=1&limit=5"),
+      content: request("/admin/content/stats").then((r) => r.stats),
+      subscriptions: request("/admin/subscription/dashboard-stats").then((r) => r.data),
+      payments: request("/admin/subscription/paid-income-stats").then((r) => r.data),
+      registrations: request("/admin/user/registration-stats").then((r) => r.data),
+    };
+    const keys = Object.keys(requests);
+    Promise.allSettled(Object.values(requests)).then((results) => {
+      if (controller.signal.aborted) return;
+      setStats(Object.fromEntries(results.map((result, i) => [keys[i], result.status === "fulfilled" ? result.value : null])));
+      setLoading(false);
+    });
+    return () => controller.abort();
+  }, [revision]);
 
-  const moviesCount = contentStats.find(c => c.name === "Movies")?.value || 0;
-  const seriesCount = contentStats.find(c => c.name === "Series")?.value || 0;
-  const microdramasCount = contentStats.find(c => c.name === "Microdramas")?.value || 0;
-  const totalContent = moviesCount + seriesCount + microdramasCount;
+  useEffect(() => {
+    const controller = new AbortController();
+    const finish = (rows) => {
+      if (!controller.signal.aborted) setGrowth({ timeframe, revision, rows });
+    };
+    API.get("/admin/user/growth", { params: { period: timeframe }, signal: controller.signal })
+      .then(apiData)
+      .then(({ data }) => finish(Array.isArray(data) && data.every((row) =>
+        typeof row?.day === "string" && isCount(row.users)) ? data : null))
+      .catch(() => finish(null));
+    return () => controller.abort();
+  }, [timeframe, revision]);
 
-  const activePieItems = contentStats.filter(c => c.value > 0);
-  const PIE = activePieItems.length > 0
-    ? activePieItems
-    : [
-        { name: "Movies", value: moviesCount },
-        { name: "Series", value: seriesCount },
-        { name: "Microdramas", value: microdramasCount }
-      ];
-
-  const defaultWeekly = [
-    { day: "Sun", users: 0 },
-    { day: "Mon", users: 0 },
-    { day: "Tue", users: 0 },
-    { day: "Wed", users: 0 },
-    { day: "Thu", users: 0 },
-    { day: "Fri", users: 0 },
-    { day: "Sat", users: 0 },
-  ];
-
-  const defaultMonthly = [
-    { day: "Jan", users: 0 },
-    { day: "Feb", users: 0 },
-    { day: "Mar", users: 0 },
-    { day: "Apr", users: 0 },
-    { day: "May", users: 0 },
-    { day: "Jun", users: 0 },
-    { day: "Jul", users: 0 },
-    { day: "Aug", users: 0 },
-    { day: "Sep", users: 0 },
-    { day: "Oct", users: 0 },
-    { day: "Nov", users: 0 },
-    { day: "Dec", users: 0 },
-  ];
-
-  const currYear = new Date().getFullYear();
-  const defaultYearly = [
-    { day: (currYear - 4).toString(), users: 0 },
-    { day: (currYear - 3).toString(), users: 0 },
-    { day: (currYear - 2).toString(), users: 0 },
-    { day: (currYear - 1).toString(), users: 0 },
-    { day: currYear.toString(), users: 0 },
-  ];
-
-  const getDefaultGrowth = (period) => {
-    if (period === "yearly") return defaultYearly;
-    if (period === "monthly") return defaultMonthly;
-    return defaultWeekly;
-  };
-
-  const GROWTH = growthData.length ? growthData : getDefaultGrowth(timeframe);
-
-  const totalUsersCount = Array.isArray(users) ? users.length : (registrationStats.totalRegistration || 0);
-
+  const refresh = () => { setLoading(true); setRevision((value) => value + 1); };
+  const growthLoading = growth?.timeframe !== timeframe || growth.revision !== revision;
+  const GROWTH = growthLoading ? null : growth.rows;
+  const users = Array.isArray(stats.accounts?.users) ? stats.accounts.users : null;
+  const totalUsersCount = isCount(stats.accounts?.total) ? stats.accounts.total : stats.registrations?.totalRegistration;
+  const subscriptionStats = stats.subscriptions || {};
+  const registrationStats = stats.registrations || {};
+  const incomeStats = stats.payments || {};
+  const contentStats = CONTENT_TYPES.every(([key]) => isCount(stats.content?.[key]))
+    ? CONTENT_TYPES.map(([key, name]) => ({ name, value: stats.content[key] })) : null;
+  const totalContent = contentStats?.reduce((total, row) => total + row.value, 0);
+  const PIE = contentStats?.filter((item) => item.value > 0) || [];
+  const conversion = !loading && totalUsersCount > 0 && isCount(subscriptionStats.totalSubscribedUsers)
+    ? Math.round(subscriptionStats.totalSubscribedUsers / totalUsersCount * 100) + "% with active access" : null;
   return (
     <div className="page-section dash-page">
       {/* ── Hero Header Banner ── */}
@@ -231,10 +131,10 @@ export default function Dashboard() {
           </div>
           <div>
             <h1 className="pg-title">Dashboard Overview</h1>
-            <p className="pg-sub">Real-time metrics, user growth, and revenue statistics</p>
+            <p className="pg-sub">Registered users, content, active access and successful payments</p>
           </div>
         </div>
-        <button className="btn btn-ghost dash-refresh-btn" onClick={fetchData} disabled={loading}>
+        <button className="btn btn-ghost dash-refresh-btn" onClick={refresh} disabled={loading}>
           <RefreshCw size={14} className={loading ? "spin-icon" : ""} />
           <span>{loading ? "Syncing..." : "Refresh"}</span>
         </button>
@@ -249,10 +149,12 @@ export default function Dashboard() {
               <Users size={16} />
             </div>
           </div>
-          <div className="kpi-value">{loading ? "..." : totalUsersCount.toLocaleString("en-IN")}</div>
+          <div className="kpi-value">{metric(totalUsersCount, loading)}</div>
           <div className="kpi-footer text-success">
             <TrendingUp size={13} />
-            <span>Active user base</span>
+            <span>{!loading && isCount(stats.accounts?.active) && isCount(stats.accounts?.blocked)
+              ? numberFormat.format(stats.accounts.active) + " active · " + numberFormat.format(stats.accounts.blocked) + " blocked"
+              : "All registered accounts"}</span>
           </div>
         </div>
 
@@ -263,9 +165,9 @@ export default function Dashboard() {
               <BadgeCheck size={16} />
             </div>
           </div>
-          <div className="kpi-value">{loading ? "..." : subscriptionStats.totalSubscribedUsers.toLocaleString("en-IN")}</div>
+          <div className="kpi-value">{metric(subscriptionStats.totalSubscribedUsers, loading)}</div>
           <div className="kpi-footer text-muted">
-            <span>{totalUsersCount > 0 ? `${Math.round((subscriptionStats.totalSubscribedUsers / totalUsersCount) * 100)}% conversion rate` : "0% conversion rate"}</span>
+            <span>{conversion || "Accounts with active access"}</span>
           </div>
         </div>
 
@@ -276,28 +178,30 @@ export default function Dashboard() {
               <Film size={16} />
             </div>
           </div>
-          <div className="kpi-value">{loading ? "..." : totalContent.toLocaleString("en-IN")}</div>
+          <div className="kpi-value">{metric(totalContent, loading)}</div>
           <div className="kpi-footer text-muted">
-            <span>{moviesCount} Movies • {seriesCount} Series</span>
+            <span>Movies, series and microdramas</span>
           </div>
         </div>
 
         <div className="kpi-card accent-pink">
           <div className="kpi-header">
-            <span className="kpi-label">Total Revenue</span>
+            <span className="kpi-label">Successful Payments</span>
             <div className="kpi-icon-badge icon-pink">
               <Wallet size={16} />
             </div>
           </div>
-          <div className="kpi-value">{loading ? "..." : formatCurrency(incomeStats.totalIncome)}</div>
+          <div className="kpi-value">{metric(incomeStats.totalIncome, loading, moneyFormat)}</div>
           <div className="kpi-footer text-success">
             <TrendingUp size={13} />
-            <span>All-time earnings</span>
+            <span>All-time successful INR payments</span>
           </div>
         </div>
       </div>
 
       {/* ── Section 2: Symmetric Dual Metrics Grid ── */}
+      <RevenueChart revision={revision} />
+
       <div className="dual-grid">
         {/* Registration & Subscriptions Breakdown */}
         <div className="content-box">
@@ -309,24 +213,24 @@ export default function Dashboard() {
             <div className="sub-card">
               <div className="sub-icon"><Sun size={16} /></div>
               <div>
-                <div className="sub-label">Today Registrations</div>
-                <div className="sub-val">{loading ? "..." : registrationStats.todayRegistration}</div>
+                <div className="sub-label">Today’s Signups (IST)</div>
+                <div className="sub-val">{metric(registrationStats.todayRegistration, loading)}</div>
               </div>
             </div>
 
             <div className="sub-card">
               <div className="sub-icon"><CalendarDays size={16} /></div>
               <div>
-                <div className="sub-label">Yesterday Registrations</div>
-                <div className="sub-val">{loading ? "..." : registrationStats.yesterdayRegistration}</div>
+                <div className="sub-label">Yesterday’s Signups (IST)</div>
+                <div className="sub-val">{metric(registrationStats.yesterdayRegistration, loading)}</div>
               </div>
             </div>
 
             <div className="sub-card">
               <div className="sub-icon"><UserX size={16} /></div>
               <div>
-                <div className="sub-label">Unsubscribed Users</div>
-                <div className="sub-val">{loading ? "..." : subscriptionStats.totalNotSubscribedUsers}</div>
+                <div className="sub-label">Users Without Active Access</div>
+                <div className="sub-val">{metric(subscriptionStats.totalNotSubscribedUsers, loading)}</div>
               </div>
             </div>
 
@@ -334,7 +238,7 @@ export default function Dashboard() {
               <div className="sub-icon"><Clock3 size={16} /></div>
               <div>
                 <div className="sub-label">Expired Subscriptions</div>
-                <div className="sub-val text-warning">{loading ? "..." : subscriptionStats.expirySubscriptionCount}</div>
+                <div className="sub-val text-warning">{metric(subscriptionStats.expirySubscriptionCount, loading)}</div>
               </div>
             </div>
           </div>
@@ -344,38 +248,39 @@ export default function Dashboard() {
         <div className="content-box accent-emerald">
           <div className="box-header">
             <CreditCard size={16} className="box-icon text-emerald" />
-            <h3>Revenue Breakdown</h3>
+            <h3>Successful Payments Breakdown</h3>
           </div>
+          {!loading && incomeStats.undatedPayments > 0 && <p className="pg-sub">{numberFormat.format(incomeStats.undatedPayments)} successful payment(s) lack a payment date and are only in the all-time total.</p>}
           <div className="stat-subgrid">
             <div className="sub-card">
               <div className="sub-icon"><Sun size={16} /></div>
               <div>
-                <div className="sub-label">Today Earnings</div>
-                <div className="sub-val">{loading ? "..." : formatCurrency(incomeStats.todayIncome)}</div>
+                <div className="sub-label">Today’s Payments (IST)</div>
+                <div className="sub-val">{metric(incomeStats.todayIncome, loading, moneyFormat)}</div>
               </div>
             </div>
 
             <div className="sub-card">
               <div className="sub-icon"><CalendarDays size={16} /></div>
               <div>
-                <div className="sub-label">Yesterday Earnings</div>
-                <div className="sub-val">{loading ? "..." : formatCurrency(incomeStats.yesterdayIncome)}</div>
+                <div className="sub-label">Yesterday’s Payments (IST)</div>
+                <div className="sub-val">{metric(incomeStats.yesterdayIncome, loading, moneyFormat)}</div>
               </div>
             </div>
 
             <div className="sub-card">
               <div className="sub-icon"><CalendarRange size={16} /></div>
               <div>
-                <div className="sub-label">Weekly Earnings</div>
-                <div className="sub-val">{loading ? "..." : formatCurrency(incomeStats.weeklyIncome)}</div>
+                <div className="sub-label">This Week (Mon–Sun)</div>
+                <div className="sub-val">{metric(incomeStats.weeklyIncome, loading, moneyFormat)}</div>
               </div>
             </div>
 
             <div className="sub-card">
               <div className="sub-icon"><CalendarClock size={16} /></div>
               <div>
-                <div className="sub-label">Monthly Earnings</div>
-                <div className="sub-val">{loading ? "..." : formatCurrency(incomeStats.monthlyIncome)}</div>
+                <div className="sub-label">This Month (IST)</div>
+                <div className="sub-val">{metric(incomeStats.monthlyIncome, loading, moneyFormat)}</div>
               </div>
             </div>
           </div>
@@ -401,7 +306,7 @@ export default function Dashboard() {
                   key={item.key}
                   type="button"
                   className={`segmented-switch-btn ${timeframe === item.key ? "active" : ""}`}
-                  onClick={() => handleTimeframeChange(item.key)}
+                  onClick={() => setTimeframe(item.key)}
                 >
                   {timeframe === item.key && (
                     <motion.div
@@ -416,7 +321,9 @@ export default function Dashboard() {
             </div>
           </div>
           <div className="chart-container">
-            <ResponsiveContainer width="100%" height={220}>
+            {growthLoading || !GROWTH?.length ? (
+              <div className="tbl-placeholder">{growthLoading ? "Loading signups…" : GROWTH ? "No signup history" : "Signup history unavailable"}</div>
+            ) : <ResponsiveContainer width="100%" height={220}>
               <AreaChart data={GROWTH} margin={{ top: 10, right: 10, left: -24, bottom: 0 }}>
                 <defs>
                   <linearGradient id="dashGrowthGrad" x1="0" y1="0" x2="0" y2="1">
@@ -451,7 +358,7 @@ export default function Dashboard() {
                   activeDot={{ r: 5, fill: "#FFD11A", stroke: "var(--bg2)", strokeWidth: 2 }}
                 />
               </AreaChart>
-            </ResponsiveContainer>
+            </ResponsiveContainer>}
           </div>
         </div>
 
@@ -462,9 +369,9 @@ export default function Dashboard() {
             <h3>Content Split</h3>
           </div>
           <div className="chart-container">
-            {totalContent === 0 ? (
+            {loading || !totalContent ? (
               <div className="tbl-placeholder" style={{ padding: "60px 0" }}>
-                No content in library yet
+                {loading ? "Loading content…" : totalContent === 0 ? "No content in library yet" : "Content totals unavailable"}
               </div>
             ) : (
               <ResponsiveContainer width="100%" height={220}>
@@ -493,8 +400,8 @@ export default function Dashboard() {
         </div>
         {loading ? (
           <div className="tbl-placeholder">Loading recent signups...</div>
-        ) : !Array.isArray(users) || users.length === 0 ? (
-          <div className="tbl-placeholder">No user signups found</div>
+        ) : !users?.length ? (
+          <div className="tbl-placeholder">{users ? "No user signups found" : "Recent signups unavailable"}</div>
         ) : (
           <>
             <div className="tbl-wrap dash-recent-table">
@@ -516,29 +423,21 @@ export default function Dashboard() {
                         <div className="user-cell">
                           <div className="u-avatar">
                             <img
-                              src={
-                                u.profileImage || u.profilePic || u.avatar || u.photo
-                                  ? (u.profileImage || u.profilePic || u.avatar || u.photo).startsWith("http")
-                                    ? (u.profileImage || u.profilePic || u.avatar || u.photo)
-                                    : `https://golidoli.com/${u.profileImage || u.profilePic || u.avatar || u.photo}`
-                                  : getInitialsAvatar(u.name || u.email || "User")
-                              }
-                              alt={u.name || "User"}
+                              src={getAvatar(u)}
+                              alt={u.name || "Name not set"}
                               onError={(e) => {
                                 e.target.onerror = null;
                                 e.target.src = getInitialsAvatar(u.name || u.email || "User");
                               }}
                             />
                           </div>
-                          <span className="u-name">{u.name || "User"}</span>
+                          <span className="u-name">{u.name || "Name not set"}</span>
                         </div>
                       </td>
                       <td className="text-soft">{u.email}</td>
                       <td className="text-muted">{u.createdAt ? new Date(u.createdAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) : "N/A"}</td>
                       <td style={{ textAlign: "right" }}>
-                        <span className={`badge ${u.isBlocked ? "badge-blocked" : "badge-active"}`}>
-                          {u.isBlocked ? "Blocked" : "Active"}
-                        </span>
+                        <AccountStatus user={u} />
                       </td>
                     </tr>
                   ))}
@@ -553,14 +452,8 @@ export default function Dashboard() {
                     <div className="user-cell" style={{ minWidth: 0, flex: 1 }}>
                       <div className="u-avatar">
                         <img
-                          src={
-                            u.profileImage || u.profilePic || u.avatar || u.photo
-                              ? (u.profileImage || u.profilePic || u.avatar || u.photo).startsWith("http")
-                                ? (u.profileImage || u.profilePic || u.avatar || u.photo)
-                                : `https://golidoli.com/${u.profileImage || u.profilePic || u.avatar || u.photo}`
-                              : getInitialsAvatar(u.name || u.email || "User")
-                          }
-                          alt={u.name || "User"}
+                          src={getAvatar(u)}
+                          alt={u.name || "Name not set"}
                           onError={(e) => {
                             e.target.onerror = null;
                             e.target.src = getInitialsAvatar(u.name || u.email || "User");
@@ -568,12 +461,10 @@ export default function Dashboard() {
                         />
                       </div>
                       <span className="u-name" style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                        {u.name || "User"}
+                        {u.name || "Name not set"}
                       </span>
                     </div>
-                    <span className={`badge ${u.isBlocked ? "badge-blocked" : "badge-active"}`}>
-                      {u.isBlocked ? "Blocked" : "Active"}
-                    </span>
+                    <AccountStatus user={u} />
                   </div>
                   <div className="dash-recent-mobile-foot">
                     <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>

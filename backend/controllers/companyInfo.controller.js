@@ -3,23 +3,10 @@ const Help = require("../models/help.model");
 
 const getCompanyInfo = async (req, res) => {
   try {
-    let companyInfo = await CompanyInfo.findOne({
-      status: "published",
-    }).select("-createdBy -updatedBy");
-
-    // If no published info exists yet, try to find any existing draft or create default
-    if (!companyInfo) {
-      companyInfo = await CompanyInfo.findOne().select("-createdBy -updatedBy");
-    }
-
-    if (!companyInfo) {
-      companyInfo = await CompanyInfo.create({
-        status: "published",
-      });
-    }
-
-    // Convert doc to object so virtuals and computed fields are present
-    const dataObj = companyInfo.toObject ? companyInfo.toObject({ virtuals: true }) : { ...companyInfo };
+    const companyInfo = await CompanyInfo.findOne({ status: "published" })
+      .select("-createdBy -updatedBy").lean();
+    // Read-only: an empty or draft-only record is not public company information.
+    const dataObj = companyInfo ? { ...companyInfo } : {};
 
     // Fallback support email / phone from Help model if empty in CompanyInfo
     if (!dataObj.supportEmail || !dataObj.supportPhone) {

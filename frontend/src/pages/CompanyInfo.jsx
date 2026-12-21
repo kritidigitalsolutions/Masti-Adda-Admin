@@ -26,25 +26,21 @@ import {
 import "./Dashboard.css";
 import "./CompanyInfo.css";
 
-export default function CompanyInfoPage() {
-  const [form, setForm] = useState({
-    companyName: "Masti Adda OTT",
-    tagline: "The ultimate destination for premium entertainment. Watch the latest web series, movies, and originals anytime, anywhere.",
-    supportEmail: "support@mastiadda.in",
-    supportPhone: "",
-    address: "Floor No 12, 1202, Residences Tanaji Nagar, Tanaji Nagar Road No 1, Near Time of India off, W.E. Highway",
-    city: "Malad East, Mumbai",
-    state: "Maharashtra",
-    country: "India",
-    postalCode: "400097",
-    latitude: "19.186",
-    longitude: "72.855",
-    googleMapUrl: "https://maps.google.com/?q=Malad+East+Mumbai",
-    copyrightText: "© 2026 Masti Adda OTT All Rights Reserved",
-    poweredBy: "POWERED BY KRITI DIGITAL SOLUTIONS",
-    status: "published"
-  });
+const EMPTY_COMPANY = {
+  companyName: "", tagline: "", supportEmail: "", supportPhone: "", address: "",
+  city: "", state: "", country: "", postalCode: "", latitude: "", longitude: "",
+  googleMapUrl: "", copyrightText: "", poweredBy: "", status: "draft",
+};
 
+function companyForm(data) {
+  if (!data) return { ...EMPTY_COMPANY };
+  const form = Object.fromEntries(Object.keys(EMPTY_COMPANY).map((key) => [key, data[key] ?? EMPTY_COMPANY[key]]));
+  return { ...form, address: data.address ?? [data.addressLine1, data.addressLine2].filter(Boolean).join(", ") };
+}
+
+export default function CompanyInfoPage() {
+  const [form, setForm] = useState(() => companyForm(null));
+  const [loadState, setLoadState] = useState("loading");
   const [loading, setLoading] = useState(false);
   const [fetching, setFetching] = useState(true);
   const [message, setMessage] = useState("");
@@ -53,30 +49,13 @@ export default function CompanyInfoPage() {
   const fetchCompanyInfo = async () => {
     try {
       const res = await API.get("/admin/companyInfo");
-      if (res.data.success && res.data.data) {
-        const d = res.data.data;
-        const streetAddr = d.address || [d.addressLine1, d.addressLine2].filter(Boolean).join(", ");
-        setForm({
-          companyName: d.companyName || "Masti Adda OTT",
-          tagline: d.tagline || "",
-          supportEmail: d.supportEmail || "",
-          supportPhone: d.supportPhone || "",
-          address: streetAddr || "Floor No 12, 1202, Residences Tanaji Nagar, Tanaji Nagar Road No 1, Near Time of India off, W.E. Highway",
-          city: d.city || "",
-          state: d.state || "",
-          country: d.country || "",
-          postalCode: d.postalCode || "",
-          latitude: d.latitude !== undefined && d.latitude !== null ? d.latitude : "",
-          longitude: d.longitude !== undefined && d.longitude !== null ? d.longitude : "",
-          googleMapUrl: d.googleMapUrl || "",
-          copyrightText: d.copyrightText || "© 2026 Masti Adda OTT All Rights Reserved",
-          poweredBy: d.poweredBy || "POWERED BY KRITI DIGITAL SOLUTIONS",
-          status: d.status || "published"
-        });
-      }
+      if (!res.data.success) throw new Error("Invalid company response");
+      setForm(companyForm(res.data.data));
+      setLoadState(res.data.data ? "saved" : "empty");
     } catch (err) {
       console.error("Error fetching company info:", err);
-      setError("Failed to load company information.");
+      setLoadState("error");
+      setError("Company information could not be loaded. Refresh before editing.");
     } finally {
       setFetching(false);
     }
@@ -92,6 +71,7 @@ export default function CompanyInfoPage() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (loadState === "error" || loadState === "loading") return;
     setLoading(true);
     setMessage("");
     setError("");
@@ -101,25 +81,8 @@ export default function CompanyInfoPage() {
       if (res.data.success) {
         setMessage(res.data.message || "Company information saved successfully.");
         if (res.data.data) {
-          const d = res.data.data;
-          const streetAddr = d.address || [d.addressLine1, d.addressLine2].filter(Boolean).join(", ");
-          setForm({
-            companyName: d.companyName || "Masti Adda OTT",
-            tagline: d.tagline || "",
-            supportEmail: d.supportEmail || "",
-            supportPhone: d.supportPhone || "",
-            address: streetAddr || "",
-            city: d.city || "",
-            state: d.state || "",
-            country: d.country || "",
-            postalCode: d.postalCode || "",
-            latitude: d.latitude !== undefined && d.latitude !== null ? d.latitude : "",
-            longitude: d.longitude !== undefined && d.longitude !== null ? d.longitude : "",
-            googleMapUrl: d.googleMapUrl || "",
-            copyrightText: d.copyrightText || "© 2026 Masti Adda OTT All Rights Reserved",
-            poweredBy: d.poweredBy || "POWERED BY KRITI DIGITAL SOLUTIONS",
-            status: d.status || "published"
-          });
+          setForm(companyForm(res.data.data));
+          setLoadState("saved");
         }
       }
     } catch (err) {
@@ -168,9 +131,9 @@ export default function CompanyInfoPage() {
         <div className="ci-preview-top">
           <div>
             <div className="ci-preview-eyebrow">
-              <Sparkles size={12} /> Live App & Footer Preview
+              <Sparkles size={12} /> Company Info Preview
             </div>
-            <h2 className="ci-preview-brand">{form.companyName || "Masti Adda OTT"}</h2>
+            <h2 className="ci-preview-brand">{form.companyName || "Company name not set"}</h2>
             {form.tagline && <p className="ci-preview-tagline">{form.tagline}</p>}
           </div>
         </div>
@@ -198,6 +161,7 @@ export default function CompanyInfoPage() {
       </div>
 
       {/* ── Status Alerts ── */}
+      {loadState === "empty" && <p className="pg-sub">No company information is saved yet.</p>}
       {message && (
         <div className="ci-alert ci-alert-success">
           <CheckCircle2 size={20} style={{ flexShrink: 0 }} />
@@ -561,7 +525,7 @@ export default function CompanyInfoPage() {
               <button
                 className="ci-btn-save"
                 type="submit"
-                disabled={loading}
+                disabled={loading || loadState === "error"}
               >
                 {loading ? (
                   <>
