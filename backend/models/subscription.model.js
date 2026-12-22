@@ -192,6 +192,9 @@ subscriptionSchema.index({
 // EXPORT
 // ========================================
 
+subscriptionSchema.index({ subscriptionId: 1 });
+subscriptionSchema.index({ voucherCode: 1, user: 1, startDate: -1 });
+
 module.exports = mongoose.model(
   "Subscription",
   subscriptionSchema

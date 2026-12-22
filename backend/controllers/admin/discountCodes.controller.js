@@ -1,6 +1,8 @@
+const { promoUsage, voucherUsage, loadPromoUsage, loadVoucherUsage } = require("../../services/offerUsage.service");
 const Promo = require("../../models/promocode.model");
 const Voucher = require("../../models/voucher.model");
 const Plan = require("../../models/plan.model");
+const { reconcilePromo } = require("../../services/promoReservations.service");
 const { OfferError, normalizeCode, objectId, offerResponse, assignedCount } = require("../../services/discountCodes.service");
 
 const own = (source, key) => Object.prototype.hasOwnProperty.call(source, key);
@@ -36,11 +38,12 @@ function status(row, promo, at = new Date()) {
   return "Active";
 }
 
-function dto(source, promo) {
+function dto(source, promo, usage) {
   const row = source.toObject ? source.toObject() : source;
   const { reservedOrders, settledOrders, ...visible } = row;
-  return { ...visible, status: status(row, promo), isActive: row.isActive !== false,
-    ...(promo ? { reservedCount: reservedOrders?.length || 0 } : { validityDays: row.isUsed ? row.validityDays ?? null : row.plan?.duration ?? null }) };
+  return { ...visible, status: usage.usageNeedsReview ? "Needs review" : status(row, promo),
+    isActive: row.isActive !== false, ...usage,
+    ...(promo ? { usedCount: usage.confirmedClaims } : { validityDays: row.isUsed ? row.validityDays ?? null : row.plan?.duration ?? null }) };
 }
 
 async function payload(body, promo, existing) {
@@ -103,25 +106,27 @@ function makeAdminOffers(promo) {
   const prepare = (query) => promo ? query.populate("applicablePlans", "name price isActive") : query.populate([{ path: "plan", select: "name price isActive duration" }, { path: "usedBy", select: "name" }]);
   async function list(_req, res) {
     try {
-      const rows = await prepare(Model.find().sort({ createdAt: -1, _id: -1 })).lean();
-      return res.json({ success: true, [key + "s"]: rows.map((row) => dto(row, promo)) });
+      const rows = await prepare(Model.find({ deletedAt: null }).sort({ createdAt: -1, _id: -1 })).lean();
+      const usages = promo ? await loadPromoUsage(rows) : await loadVoucherUsage(rows);
+      return res.json({ success: true, [key + "s"]: rows.map((row, index) => dto(row, promo, usages[index])) });
     } catch (err) { return offerResponse(res, err, "Unable to load codes."); }
   }
   async function create(req, res) {
     try {
-      const doc = await Model.create(await payload(req.body, promo));
+      const fields = await payload(req.body, promo);
+      const doc = await Model.create({ ...fields, ...(promo ? { usedCount: 0, reservedOrders: [], settledOrders: [] } : { isUsed: false, usedBy: null, redeemedAt: null, subscription: null }) });
       if (!promo) await prepare(doc);
-      return res.status(201).json({ success: true, [key]: dto(doc, promo) });
+      return res.status(201).json({ success: true, [key]: dto(doc, promo, promo ? promoUsage(doc, 0) : voucherUsage(doc, [])) });
     } catch (err) { return offerResponse(res, err, "Unable to create code."); }
   }
   async function update(req, res) {
     try {
       const id = objectId(req.params.id);
       const old = await Model.findById(id).lean();
-      if (!old) throw new OfferError(404, "Code not found.");
+      if (!old || old.deletedAt) throw new OfferError(404, "Code not found.");
       if (!promo && old.isUsed) throw new OfferError(409, "Redeemed vouchers cannot be edited.");
       const fields = await payload(req.body, promo, old);
-      const query = { _id: id, updatedAt: old.updatedAt };
+      const query = { _id: id, updatedAt: old.updatedAt, deletedAt: null };
       if (!promo) query.isUsed = { $ne: true };
       if (promo) {
         const rename = fields.code && fields.code !== old.code;
@@ -132,18 +137,35 @@ function makeAdminOffers(promo) {
           query.$expr = { $lte: [assignedCount, fields.maxUses] };
         }
       }
-      const updated = await prepare(Model.findOneAndUpdate(query, { $set: fields }, { new: true, runValidators: true }));
+      const updated = await prepare(Model.findOneAndUpdate(query, { $set: fields }, { returnDocument: "after", runValidators: true }));
       if (!updated) throw new OfferError(409, "Code changed or the usage limit is below existing uses. Refresh and try again.");
-      return res.json({ success: true, [key]: dto(updated, promo) });
+      const row = updated.toObject ? updated.toObject() : updated;
+      // The edit committed. If evidence is temporarily unavailable, report
+      // the successful edit but require a fresh list read instead of inventing counts.
+      try {
+        const [usage] = promo ? await loadPromoUsage([row]) : await loadVoucherUsage([row]);
+        return res.json({ success: true, [key]: dto(row, promo, usage) });
+      } catch {
+        return res.json({ success: true, message: "Code saved. Refresh to load verified usage." });
+      }
     } catch (err) { return offerResponse(res, err, "Unable to update code."); }
   }
   async function deactivate(req, res) {
     try {
-      const found = await Model.findByIdAndUpdate(objectId(req.params.id), { $set: { isActive: false } }, { new: true });
+      const found = await Model.findOneAndUpdate({ _id: objectId(req.params.id), deletedAt: null },
+        { $set: { isActive: false, deletedAt: new Date() } }, { returnDocument: "after" });
       if (!found) throw new OfferError(404, "Code not found.");
-      return res.json({ success: true, message: "Code disabled. History retained." });
-    } catch (err) { return offerResponse(res, err, "Unable to disable code."); }
+      return res.json({ success: true, message: "Code deleted from admin list. Payment and redemption history retained." });
+    } catch (err) { return offerResponse(res, err, "Unable to delete code."); }
   }
-  return { list, create, update, deactivate };
+  async function reconcile(req, res) {
+    if (!promo) return res.status(404).json({ success: false, message: "Not found." });
+    try {
+      const result = await reconcilePromo(objectId(req.params.id));
+      if (!result) throw new OfferError(404, "Promo code not found.");
+      return res.json({ success: true, ...result });
+    } catch (err) { return offerResponse(res, err, "Unable to check reservations."); }
+  }
+  return { list, create, update, deactivate, reconcile };
 }
 module.exports = { makeAdminOffers, parseExpiry, payload, status };

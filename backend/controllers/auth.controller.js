@@ -245,9 +245,7 @@ exports.sendOTP = async (req, res) => {
         otp
       ));
 
-    console.log(
-      `📱 [OTP SERVICE] OTP for ${normalizedPhone} is: ${otp}`
-    );
+    console.log("[OTP SERVICE] " + (smsSent ? "OTP request completed" : "OTP delivery failed"));
 
     // If real SMS attempt failed, don't lie to the client with success:true
     if (!smsSent && !isDummyPhone) {

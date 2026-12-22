@@ -103,6 +103,7 @@ const promoSchema =
       // ACTIVE STATUS
       // ========================================
 
+      deletedAt: { type: Date, default: null, index: true },
       isActive: {
         type: Boolean,
 
