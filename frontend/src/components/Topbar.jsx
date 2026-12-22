@@ -71,7 +71,6 @@ const SEARCH_CATEGORY_CONFIG = {
 
 // Admin panel pages, navigation elements & quick actions
 const ADMIN_PAGES_AND_ACTIONS = [
-  { title: "Google Analytics", subtitle: "Business metrics and server event delivery", link: "/dashboard/analytics", type: "Page", icon: BarChart3, keywords: ["analytics", "ga4", "google analytics", "revenue", "tracking"] },
   { title: "Dashboard Overview", subtitle: "Analytics, Stats & Charts", link: "/dashboard", type: "Page", icon: BarChart3, keywords: ["home", "dashboard", "stats", "overview", "analytics", "charts"] },
   { title: "Users Management", subtitle: "User accounts, registered users", link: "/dashboard/users", type: "Page", icon: Users, keywords: ["users", "accounts", "customers", "members", "profiles"] },
   { title: "Media Categories", subtitle: "Genres, labels & categories", link: "/dashboard/categories", type: "Page", icon: Layers, keywords: ["categories", "genres", "labels", "tags"] },
