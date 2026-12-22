@@ -1,3 +1,4 @@
+const analytics = require("../services/analytics.service");
 const mongoose = require("mongoose");
 const Voucher = require("../models/voucher.model");
 const Subscription = require("../models/subscription.model");
@@ -54,6 +55,7 @@ exports.claimVoucher = claimVoucher;
 exports.redeemVoucher = async (req, res) => {
   try {
     const { subscription, repeated } = await claimVoucher({ code: lookupCode(req.body?.code), userId: req.user.id });
+    await analytics.voucherRedeemed(req, subscription, repeated);
     return res.json({ success: true, message: repeated ? "Voucher already applied to your account" : "Voucher applied successfully", subscription });
   } catch (err) { return offerResponse(res, err, "Unable to redeem voucher. Please try again."); }
 };

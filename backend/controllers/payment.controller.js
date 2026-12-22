@@ -9,6 +9,8 @@ const {
   formatTransDate,
 } = require("../config/sabpaisa");
 
+const analytics = require("../services/analytics.service");
+const { isTerminalUnpaid, releaseVerifiedHold } = require("../services/promoReservations.service");
 const Plan = require("../models/plan.model");
 const { OfferError, getPromoQuote, reservePromo, releasePromo, finishPromoOrder, offerResponse } = require("../services/discountCodes.service");
 const Subscription = require("../models/subscription.model");
@@ -201,6 +203,8 @@ exports.initiatePayment = async (req, res) => {
           status: paymentRecord.status,
         });
 
+        await analytics.rememberCheckout(req, paymentRecord);
+
         // Hand off only after the order and its promo reservation are stored.
         checkoutReturned = true;
         return res.status(200).json({
@@ -260,7 +264,7 @@ exports.initiatePayment = async (req, res) => {
     const encData = encryptData(payload);
 
     // Save pending payment record for classic fallback too
-    await Payment.create({
+    const paymentRecord = await Payment.create({
       user: userId,
       plan: plan._id,
       clientTxnId: clientTxnId,
@@ -278,6 +282,7 @@ exports.initiatePayment = async (req, res) => {
       },
     });
 
+    await analytics.rememberCheckout(req, paymentRecord);
     checkoutReturned = true;
     res.status(200).json({
       success: true,
@@ -340,10 +345,10 @@ exports.handleSabPaisaWebhook = async (req, res) => {
 
     const payload = req.body?.data || req.body?.payload || req.body;
 
-    const clientTxnId = payload.clientTxnId || payload.orderId || payload.txnId;
-    const sabpaisaTxnId = payload.sabpaisaTxnId || payload.paymentId || payload.bankTxnNo;
+    const clientTxnId = payload.clientTxnId || payload.merchantTxnId || payload.merchant_txn_id || payload.client_txn_id || payload.orderId || payload.txnId;
+    const sabpaisaTxnId = payload.sabpaisaTxnId || payload.paymentId || payload.payment_id || payload.transaction_id || payload.bankTxnNo;
     const status = (payload.status || (payload.statusCode === "0000" ? "SUCCESS" : "FAILED")).toUpperCase();
-    const statusCode = payload.statusCode || (status === "SUCCESS" ? "0000" : "0300");
+    const statusCode = (payload.statusCode || payload.status_code) || (status === "SUCCESS" ? "0000" : "0300");
     const amount = payload.paidAmount || payload.amount;
     const planId = payload.metadata?.planId || payload.udf1 || payload.planId;
     const userId = payload.metadata?.userId || payload.udf2 || payload.userId;
@@ -374,6 +379,8 @@ exports.handleSabPaisaWebhook = async (req, res) => {
     const trackedOrder = eventSucceeded ? await settleTrackedPromo(clientTxnId, planId, userId, amount) : null;
     if (existingSub) {
       if (trackedOrder && eventSucceeded) await syncTrackedPromoPayment(trackedOrder, existingSub, paymentIdentifier);
+      if (eventSucceeded && SABPAISA_CONFIG.webhookSecret) await analytics.verifiedPurchase(clientTxnId, payload, existingSub);
+      else if (eventSucceeded) await analytics.requestEnquiry(clientTxnId);
       console.log(`Idempotent webhook hit for clientTxnId=${clientTxnId}. Subscription already active.`);
       return res.status(200).json({
         success: true,
@@ -384,12 +391,9 @@ exports.handleSabPaisaWebhook = async (req, res) => {
 
     // If transaction failed or pending
     if (status !== "SUCCESS" && statusCode !== "0000") {
-      if (typeof payload.status === "string" && ["FAILED", "FAILURE", "ABORTED", "CANCELLED"].includes(status) &&
-          ["0300", "0100"].includes(String(payload.statusCode))) {
-        const failedOrder = await Payment.findOneAndUpdate({
-          clientTxnId, promoId: { $ne: null }, status: { $in: ["pending", "failed"] },
-        }, { $set: { status: "failed" } }, { new: true });
-        if (failedOrder) await releasePromo(failedOrder.promoId, failedOrder.clientTxnId);
+      if (isTerminalUnpaid(payload)) {
+        const failedOrder = await Payment.findOne({ clientTxnId, promoId: { $ne: null }, status: { $in: ["pending", "failed"] } });
+        if (failedOrder) await releaseVerifiedHold(failedOrder, payload);
       }
       console.log(`Webhook acknowledged non-success event: Status=${status}, Code=${statusCode}`);
       return res.status(200).json({
@@ -469,6 +473,8 @@ exports.handleSabPaisaWebhook = async (req, res) => {
       console.warn("Payment record webhook sync warning:", paySyncErr.message);
     }
 
+    if (SABPAISA_CONFIG.webhookSecret) await analytics.verifiedPurchase(clientTxnId, payload, subscription);
+    else await analytics.requestEnquiry(clientTxnId);
     res.status(200).json({
       success: true,
       message: "Subscription activated successfully via webhook",
@@ -595,6 +601,7 @@ exports.handleSabPaisaCallback = async (req, res) => {
     const trackedOrder = await settleTrackedPromo(clientTxnId, planId, userId, paidAmount || amount);
     if (existingSub) {
       await syncTrackedPromoPayment(trackedOrder, existingSub, paymentIdentifier);
+      await analytics.requestEnquiry(clientTxnId);
       console.log(`Idempotent callback hit for clientTxnId=${clientTxnId}. Subscription already active.`);
       const isHtmlRequest =
         req.headers.accept && req.headers.accept.includes("text/html");
@@ -681,6 +688,7 @@ exports.handleSabPaisaCallback = async (req, res) => {
     console.log(`✅ Subscription created successfully: SubID=${subscription._id} for User=${userId}`);
 
     await syncTrackedPromoPayment(trackedOrder, subscription, paymentIdentifier);
+    await analytics.requestEnquiry(clientTxnId);
 
     const isHtmlRequest =
       req.headers.accept && req.headers.accept.includes("text/html");
@@ -792,6 +800,10 @@ exports.checkPaymentStatus = async (req, res) => {
         payment.subscription = subscription._id;
         await payment.save();
       }
+      if (payment && subscription) {
+        if (payment.enquiryResponse) await analytics.verifiedPurchase(payment.clientTxnId, payment.enquiryResponse, subscription);
+        await analytics.requestEnquiry(payment.clientTxnId);
+      }
       return res.status(200).json({
         success: true,
         status: "SUCCESS",
@@ -822,11 +834,7 @@ exports.checkPaymentStatus = async (req, res) => {
         statusCode === "0000" ||
         (typeof rawStatus === "string" && rawStatus.toUpperCase() === "SUCCESS");
 
-      const isGatewayFailed =
-        statusCode === "0300" ||
-        statusCode === "0100" ||
-        (typeof rawStatus === "string" &&
-          ["FAILED", "FAILURE", "ABORTED", "CANCELLED"].includes(rawStatus.toUpperCase()));
+      const isGatewayFailed = isTerminalUnpaid(enquiryResult);
 
       const planId =
         payment?.plan?._id ||
@@ -922,6 +930,7 @@ exports.checkPaymentStatus = async (req, res) => {
           });
         }
 
+        if (payment && subscription) await analytics.verifiedPurchase(payment.clientTxnId, enquiryResult, subscription);
         return res.status(200).json({
           success: true,
           status: "SUCCESS",
@@ -937,14 +946,11 @@ exports.checkPaymentStatus = async (req, res) => {
       // CASE 2: GATEWAY REPORTED FAILED
       // ========================================
       if (isGatewayFailed) {
-        if (payment) {
-          payment.status = "failed";
-          payment.enquiryResponse = enquiryResult;
-          await payment.save();
-          if (typeof rawStatus === "string" && ["FAILED", "FAILURE", "ABORTED", "CANCELLED"].includes(rawStatus.toUpperCase())) {
-            await releasePromo(payment.promoId, payment.clientTxnId);
-          }
-          console.log(`💾 Payment status updated to FAILED: Txn=${clientTxnId}`);
+        if (payment?.promoId) {
+          await releaseVerifiedHold(payment, enquiryResult);
+        } else if (payment) {
+          await Payment.updateOne({ _id: payment._id, status: { $in: ["pending", "failed"] }, paidAt: null },
+            { $set: { status: "failed", enquiryResponse: enquiryResult } });
         }
 
         return res.status(200).json({

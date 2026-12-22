@@ -10,6 +10,7 @@ import ResetPassword from "./pages/ResetPassword";
 
 // ── Lazy Loaded Dashboard Pages ──
 const DashboardHome = lazy(() => import("./pages/Dashboard"));
+const AnalyticsPage = lazy(() => import("./pages/Analytics"));
 const UsersPage = lazy(() => import("./pages/UsersPage"));
 const DeleteAccountRequestsPage = lazy(() => import("./pages/DeleteAccountRequests"));
 const AddContent = lazy(() => import("./pages/AddContent"));
@@ -107,6 +108,7 @@ function App() {
           >
             {/* Nested Dashboard Routes */}
             <Route index element={<DashboardHome />} />
+            <Route path="analytics" element={<AnalyticsPage />} />
             <Route path="users" element={<UsersPage />} />
             <Route path="delete-account-requests" element={<DeleteAccountRequestsPage />} />
             <Route path="add-content" element={<AddContent />} />

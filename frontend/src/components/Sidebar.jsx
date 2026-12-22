@@ -6,6 +6,7 @@ import { X, BarChart3, Users, UserX, Plus, Film, FileText, HelpCircle, CreditCar
 
 const NAV = [
   { id: "dashboard", label: "Dashboard", icon: BarChart3, color: "#FF7A1A" },
+  { id: "analytics", label: "Analytics", icon: BarChart3, color: "#e88439" },
   { id: "users", label: "Users", icon: Users, color: "#3b82f6" },
   { id: "delete-account-requests", label: "Delete Account Requests", icon: UserX, color: "#ef4444" },
   { id: "categories", label: "Categories", icon: Layers, color: "#a78bfa" },

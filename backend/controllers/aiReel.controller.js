@@ -228,7 +228,7 @@ const setReplayPreference = async (req, res) => {
     await AIReelUserState.findOneAndUpdate(
       { user: userId },
       { $set: { replayEnabled: replay } },
-      { upsert: true, new: true, setDefaultsOnInsert: true }
+      { upsert: true, returnDocument: "after", setDefaultsOnInsert: true }
     );
 
     return res.status(200).json({
@@ -265,7 +265,7 @@ const recordAIReelView = async (req, res) => {
     const reel = await AIReel.findOneAndUpdate(
       { _id: id, isPublished: true },
       { $inc: { views: 1 } },
-      { new: true, projection: { _id: 1, views: 1 } }
+      { returnDocument: "after", projection: { _id: 1, views: 1 } }
     ).lean();
 
     if (!reel) {
@@ -319,7 +319,7 @@ const recordAIReelCompletion = async (req, res) => {
           watchDuration,
         },
       },
-      { upsert: true, new: true, setDefaultsOnInsert: true }
+      { upsert: true, returnDocument: "after", setDefaultsOnInsert: true }
     ).lean();
 
     return res.status(200).json({
@@ -383,7 +383,7 @@ const recordAIReelShare = async (req, res) => {
     const reel = await AIReel.findOneAndUpdate(
       { _id: id, isPublished: true },
       { $inc: { shares: 1 } },
-      { new: true, projection: { _id: 1, shares: 1 } }
+      { returnDocument: "after", projection: { _id: 1, shares: 1 } }
     ).lean();
 
     if (!reel) {

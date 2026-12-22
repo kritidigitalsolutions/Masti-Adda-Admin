@@ -71,7 +71,8 @@ async function reservePromo(promo, plan, orderId, now = new Date()) {
 }
 
 async function releasePromo(promoId, orderId) {
-  if (promoId) await Promo.updateOne({ _id: promoId, reservedOrders: orderId }, { $pull: { reservedOrders: orderId } });
+  if (promoId) return Promo.updateOne({ _id: promoId, reservedOrders: orderId, settledOrders: { $ne: orderId } }, { $pull: { reservedOrders: orderId } });
+  return { modifiedCount: 0 };
 }
 
 async function finishPromoOrder(payment, paidAmount) {

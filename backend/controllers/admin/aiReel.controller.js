@@ -206,7 +206,7 @@ const updateAIReel = async (req, res) => {
       }
     }
 
-    const updated = await AIReel.findByIdAndUpdate(id, updates, { new: true });
+    const updated = await AIReel.findByIdAndUpdate(id, updates, { returnDocument: "after" });
 
     return res.status(200).json({
       success: true,

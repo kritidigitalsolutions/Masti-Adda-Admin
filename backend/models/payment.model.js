@@ -68,6 +68,8 @@ const paymentSchema = new mongoose.Schema(
       default: null,
       index: true,
     },
+    reservationTerminalStatus: { type: String, default: null },
+    reservationCheckedAt: { type: Date, default: null },
     paidAt: {
       type: Date,
       default: null,
@@ -93,5 +95,7 @@ const paymentSchema = new mongoose.Schema(
 
 paymentSchema.index({ user: 1, status: 1 });
 paymentSchema.index({ createdAt: -1 });
+paymentSchema.index({ promoId: 1, status: 1, currency: 1, paidAt: -1 });
+paymentSchema.index({ promoCode: 1, status: 1, currency: 1, paidAt: -1 });
 
 module.exports = mongoose.model("Payment", paymentSchema);

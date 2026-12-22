@@ -27,7 +27,7 @@ if (process.env.VERCEL) {
 // );
 
 
-// BunnyCDN handles all file serving — no local /uploads static route needed
+// BunnyCDN handles all file serving â€” no local /uploads static route needed
 
 
 
@@ -69,8 +69,9 @@ const corsOptions = {
   },
   credentials: true,
   methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-  allowedHeaders: ["Content-Type", "Authorization", "X-Requested-With", "Accept"]
+  allowedHeaders: ["Content-Type", "Authorization", "X-Requested-With", "Accept", "X-Analytics-Context"]
 };
+app.use(require("./middlewares/apiTrace.middleware").makeApiTrace());
 app.use(cors(corsOptions));
 app.use((req, res, next) => {
   if (req.method === "OPTIONS") {
@@ -95,13 +96,14 @@ app.use(
 );
 
 app.use(cookieParser());
+app.use(require("./middlewares/analyticsActivity.middleware").makeAnalyticsActivity());
 
 // ========================================
 // HEALTH CHECK
 // ========================================
 app.get("/", (req, res) => {
   res.send(
-    "Masti Adda Backend Running 🚀"
+    "Masti Adda Backend Running ðŸš€"
   );
 });
 
@@ -365,6 +367,7 @@ const adminNotificationRoutes = require("./routes/admin/notification.routes");
 const userNotificationRoutes = require("./routes/user/notification.routes");
 app.use("/api/admin/notifications", adminNotificationRoutes);
 app.use("/api/admin/activity", require("./routes/admin/activity.routes"));
+app.use("/api/admin/analytics", require("./routes/admin/analytics.routes"));
 app.use("/api/notifications", userNotificationRoutes);
 
 //interactions routes

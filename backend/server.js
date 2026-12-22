@@ -19,10 +19,15 @@ const startServer = async () => {
     // Create Default Admin
     await createDefaultAdmin();
 
+    // GA4 runs outside the payment request; failures never stop the HTTP server.
+    const stopAnalytics = require("./services/analytics.service").startWorker();
+
     // Start Server
     const server = app.listen(PORT, "0.0.0.0", () => {
       console.log(`✅ Server running on port ${PORT}`);
     });
+
+    server.on("close", stopAnalytics);
 
     // Support large file uploads by increasing timeouts to 20 minutes
     server.timeout = 20 * 60 * 1000;

@@ -49,6 +49,7 @@ const voucherSchema =
       // USED STATUS
       // ========================================
 
+      deletedAt: { type: Date, default: null, index: true },
       isActive: { type: Boolean, default: true },
       redeemedAt: { type: Date, default: null },
       subscription: { type: mongoose.Schema.Types.ObjectId, ref: "Subscription", default: null },
